@@ -80,10 +80,16 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
         val c = draftCenter ?: return@LaunchedEffect
         if (!handle.isDragging) handle.position = offsetEast(c, draftRadius)
     }
-    LaunchedEffect(handle.position, handle.isDragging) {
+    // While dragging: the handle sets the radius. When the drag ends: snap it back onto the edge.
+    // (Never write the handle's position in reaction to its own position: the map reports it
+    // back slightly rounded, which made an endless update loop that froze the app.)
+    LaunchedEffect(handle.position) {
         val c = draftCenter ?: return@LaunchedEffect
         if (handle.isDragging) draftRadius = distance(c, handle.position).coerceIn(MIN_RADIUS, MAX_RADIUS)
-        else handle.position = offsetEast(c, draftRadius)
+    }
+    LaunchedEffect(handle.isDragging) {
+        val c = draftCenter ?: return@LaunchedEffect
+        if (!handle.isDragging) handle.position = offsetEast(c, draftRadius)
     }
 
     val onPlace: (LatLng) -> Unit = { tapped ->

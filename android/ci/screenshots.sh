@@ -75,5 +75,5 @@ adb shell cmd statusbar expand-notifications
 shot 7-notification-app-closed 3
 
 # Keep the Google Maps messages, to diagnose a blank map (bad key, API not enabled, etc.)
-adb logcat -d -s Fakarni:V > "$OUT/fakarni-log.txt" || true
+adb logcat -d -s Fakarni:V AndroidRuntime:E ActivityManager:E > "$OUT/fakarni-log.txt" || true
 adb logcat -d | grep -iE "Google Maps|Authorization|API key|API_KEY|maps_api|MapsInitializer|gmm|Ensure that the" > "$OUT/maps-log.txt" || true
