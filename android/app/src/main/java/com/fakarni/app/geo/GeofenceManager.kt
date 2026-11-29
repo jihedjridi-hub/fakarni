@@ -51,22 +51,48 @@ class GeofenceManager(private val context: Context) {
     private fun granted(p: String) =
         ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
 
-    /** Replace all watched circles with the switched-on reminders. */
-    @SuppressLint("MissingPermission")
+    private var syncing = false
+    private var pending: List<Reminder>? = null
+    private var retried = false
+
+    /**
+     * Replace all watched circles with the switched-on reminders.
+     * Calls are queued: overlapping remove/add calls make Play services cancel each other
+     * (error CONNECTION_SUSPENDED_DURING_CALL), which silently left nothing watched.
+     */
+    @Synchronized
     fun sync(reminders: List<Reminder>) {
+        if (syncing) { pending = reminders; return }
+        syncing = true
+        doSync(reminders)
+    }
+
+    @Synchronized
+    private fun finished(failedWith: List<Reminder>? = null) {
+        syncing = false
+        val next = pending ?: if (failedWith != null && !retried) { retried = true; failedWith } else null
+        pending = null
+        if (failedWith == null) retried = false
+        if (next != null) {
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ sync(next) }, if (failedWith != null) 2000 else 0)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun doSync(reminders: List<Reminder>) {
         if (!hasForegroundLocation()) {
             _status.value = "Not watching: location must be \"Precise\", not approximate"
-            return
+            finished(); return
         }
         if (!hasBackgroundLocation()) {
             _status.value = "Not watching: location must be \"Allow all the time\""
-            return
+            finished(); return
         }
         val active = reminders.filter { it.enabled }.take(MAX)
         client.removeGeofences(pendingIntent).addOnCompleteListener {
             if (active.isEmpty()) {
                 _status.value = "No reminders switched on"
-                return@addOnCompleteListener
+                finished(); return@addOnCompleteListener
             }
             val request = GeofencingRequest.Builder()
                 .setInitialTrigger(0) // don't fire just because you're already inside
@@ -83,6 +109,8 @@ class GeofenceManager(private val context: Context) {
             client.addGeofences(request, pendingIntent)
                 .addOnSuccessListener {
                     _status.value = "Watching ${active.size} place${if (active.size == 1) "" else "s"}"
+                    Log.i("Fakarni", _status.value)
+                    finished()
                 }
                 .addOnFailureListener { e ->
                     Log.w("Fakarni", "Could not add geofences", e)
@@ -95,6 +123,8 @@ class GeofenceManager(private val context: Context) {
                         null -> "Not watching: ${e.message}"
                         else -> "Not watching: ${GeofenceStatusCodes.getStatusCodeString(code)}"
                     }
+                    Log.w("Fakarni", _status.value)
+                    finished(failedWith = reminders)
                 }
         }
     }

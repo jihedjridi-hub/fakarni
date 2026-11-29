@@ -18,6 +18,7 @@ class ReminderTrigger(
                 Log.i("Fakarni", "Entered ${r.title} but its rules don't allow it now")
                 continue
             }
+            Log.i("Fakarni", "Entered ${r.title}: notifying")
             Notifications.show(context, r)
             store.markFired(r.id)
             changed = changed || r.fireOnce

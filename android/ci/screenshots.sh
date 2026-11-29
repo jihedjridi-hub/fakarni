@@ -68,10 +68,12 @@ adb shell cmd statusbar collapse
 
 # Test 2, app closed: go home, leave, come back, wait for Android's geofencing.
 adb shell input keyevent 3   # HOME
+adb shell svc power stayon true
 for i in $(seq 1 26); do adb emu geo fix 10.2300 36.8400; sleep 5; done   # > 2 min, past the repeat guard
 for i in $(seq 1 24); do adb emu geo fix 10.1815 36.8065; sleep 5; done
 adb shell cmd statusbar expand-notifications
 shot 7-notification-app-closed 3
 
 # Keep the Google Maps messages, to diagnose a blank map (bad key, API not enabled, etc.)
+adb logcat -d -s Fakarni:V > "$OUT/fakarni-log.txt" || true
 adb logcat -d | grep -iE "Google Maps|Authorization|API key|API_KEY|maps_api|MapsInitializer|gmm|Ensure that the" > "$OUT/maps-log.txt" || true

@@ -32,6 +32,7 @@ class LiveLocationWatcher(
                 .map { it.id }.toSet()
             val before = inside
             inside = nowInside
+            android.util.Log.i("Fakarni", "Live fix ${loc.latitude},${loc.longitude} inside=${nowInside.size} before=${before?.size}")
             if (before == null) return               // don't fire for circles you're already in
             val entered = nowInside - before
             if (entered.isNotEmpty()) trigger.onEntered(entered.toList())
@@ -44,6 +45,8 @@ class LiveLocationWatcher(
         val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 5_000)
             .setMinUpdateIntervalMillis(2_000).build()
         runCatching { client.requestLocationUpdates(req, callback, Looper.getMainLooper()) }
+            .onFailure { android.util.Log.w("Fakarni", "Live location failed", it) }
+        android.util.Log.i("Fakarni", "Live watcher started")
     }
 
     fun stop() { client.removeLocationUpdates(callback) }
