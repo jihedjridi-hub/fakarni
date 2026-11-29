@@ -4,7 +4,15 @@ set -u
 OUT=screenshots; mkdir -p "$OUT"
 APK=app/build/outputs/apk/release/app-release.apk
 
-tap_text() {   # tap the center of the first UI element whose text or description matches $1
+dismiss_anr() {  # the emulator has no GPU and can be slow; press "Wait" if Android asks
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if grep -q "responding" /tmp/ui.xml; then echo "ANR dialog seen, pressing Wait"; tap_text_raw "Wait"; sleep 3; fi
+}
+
+tap_text() { dismiss_anr; tap_text_raw "$@"; }
+
+tap_text_raw() {   # tap the center of the first UI element whose text or description matches $1
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   python3 - "$1" "${2:-0}" <<'PY'
@@ -36,7 +44,7 @@ shot 2-circle 6
 tap_text "Next"
 sleep 2
 tap_text "What should I remind you"
-adb shell input text "Buy%sbread"; sleep 3
+for w in Buy %sbread; do adb shell input text "$w"; sleep 2; dismiss_anr; done
 adb shell input keyevent 111   # hide keyboard (ESC)
 sleep 1
 tap_text "Only between certain hours" $((W - 120))

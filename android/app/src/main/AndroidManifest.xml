@@ -26,7 +26,10 @@
 
         <activity
             android:name=".MainActivity"
+            android:windowSoftInputMode="adjustNothing"
             android:exported="true">
+            <!-- adjustNothing: the keyboard opens over the reminder sheet without resizing
+                 (and fully redrawing) the map behind it. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
