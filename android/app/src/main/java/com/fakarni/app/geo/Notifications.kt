@@ -39,4 +39,9 @@ object Notifications {
             .build()
         NotificationManagerCompat.from(context).notify(r.id.hashCode(), n)
     }
+
+    /** Shows a sample notification so you can check notifications work on this phone. */
+    fun showTest(context: Context) =
+        show(context, Reminder(id = "test", title = "Test reminder", note = "Notifications work on this phone.",
+            lat = 0.0, lng = 0.0, radius = 1.0))
 }

@@ -18,12 +18,19 @@ import java.time.format.FormatStyle
 @Composable
 fun ReminderList(
     reminders: List<Reminder>,
+    status: String,
+    onTestNotification: () -> Unit,
     onDismiss: () -> Unit,
     onSelect: (Reminder) -> Unit,
     onToggle: (Reminder, Boolean) -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text("Reminders", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(status, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                color = if (status.startsWith("Watching")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+            TextButton(onClick = onTestNotification) { Text("Test notification") }
+        }
         if (reminders.isEmpty()) {
             Text("No reminders yet. Tap a place on the map to add one.",
                 Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)

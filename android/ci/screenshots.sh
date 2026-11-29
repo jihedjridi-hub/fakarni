@@ -30,7 +30,7 @@ adb shell am start -n com.fakarni.app/.MainActivity
 shot 1-map 25
 
 read W H < <(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')
-adb shell input tap $((W/2)) $((H/2 - 150))
+adb shell input tap $((W/2)) $((H/2))   # map center = the phone's GPS position (Tunis)
 shot 2-circle 6
 
 tap_text "Next"
@@ -42,11 +42,29 @@ sleep 1
 tap_text "Only between certain hours" $((W - 120))
 shot 3-editor 2
 
+# Walk away before saving, so we start outside the circle.
+adb emu geo fix 10.2300 36.8400; sleep 6
 tap_text "Save"
 shot 4-saved 3
 
 tap_text "Reminders"
 shot 5-list 3
+adb shell input keyevent 4   # close the list
+
+# Test 1, app open: walk back into the circle.
+for i in $(seq 1 6); do adb emu geo fix 10.1815 36.8065; sleep 2; done
+adb shell cmd statusbar expand-notifications
+shot 6-notification-app-open 3
+adb shell cmd statusbar collapse
+
+# Test 2, app closed: go home, leave, come back, wait for Android's geofencing.
+adb shell service call notification 1 >/dev/null 2>&1 || true   # (cancel-all not reliable; fine)
+tap_text "Remind me only once" >/dev/null 2>&1 || true
+adb shell input keyevent 3   # HOME
+for i in $(seq 1 12); do adb emu geo fix 10.2300 36.8400; sleep 5; done
+for i in $(seq 1 24); do adb emu geo fix 10.1815 36.8065; sleep 5; done
+adb shell cmd statusbar expand-notifications
+shot 7-notification-app-closed 3
 
 # Keep the Google Maps messages, to diagnose a blank map (bad key, API not enabled, etc.)
 adb logcat -d | grep -iE "Google Maps|Authorization|API key|API_KEY|maps_api|MapsInitializer|gmm|Ensure that the" > "$OUT/maps-log.txt" || true

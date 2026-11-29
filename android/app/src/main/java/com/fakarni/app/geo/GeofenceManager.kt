@@ -7,12 +7,17 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.PowerManager
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.fakarni.app.data.Reminder
+import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.location.Geofence
+import com.google.android.gms.location.GeofenceStatusCodes
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Hands the reminder circles to Google Play services, which watches them even when the
@@ -21,6 +26,10 @@ import com.google.android.gms.location.LocationServices
  */
 class GeofenceManager(private val context: Context) {
     private val client = LocationServices.getGeofencingClient(context)
+
+    /** Human-readable state shown in the app, so problems are visible instead of silent. */
+    private val _status = MutableStateFlow("Not started")
+    val status: StateFlow<String> = _status
 
     private val pendingIntent: PendingIntent by lazy {
         val intent = Intent(context, GeofenceReceiver::class.java)
@@ -33,6 +42,10 @@ class GeofenceManager(private val context: Context) {
     fun hasForegroundLocation() = granted(Manifest.permission.ACCESS_FINE_LOCATION)
     fun hasBackgroundLocation() =
         Build.VERSION.SDK_INT < 29 || granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+    fun hasNotifications() =
+        Build.VERSION.SDK_INT < 33 || granted(Manifest.permission.POST_NOTIFICATIONS)
+    fun isBatteryUnrestricted(): Boolean =
+        context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 
     private fun granted(p: String) =
         ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
@@ -40,10 +53,20 @@ class GeofenceManager(private val context: Context) {
     /** Replace all watched circles with the switched-on reminders. */
     @SuppressLint("MissingPermission")
     fun sync(reminders: List<Reminder>) {
-        if (!hasForegroundLocation()) return
+        if (!hasForegroundLocation()) {
+            _status.value = "Not watching: precise location is not allowed"
+            return
+        }
+        if (!hasBackgroundLocation()) {
+            _status.value = "Not watching: location must be \"Allow all the time\""
+            return
+        }
         val active = reminders.filter { it.enabled }.take(MAX)
         client.removeGeofences(pendingIntent).addOnCompleteListener {
-            if (active.isEmpty()) return@addOnCompleteListener
+            if (active.isEmpty()) {
+                _status.value = "No reminders switched on"
+                return@addOnCompleteListener
+            }
             val request = GeofencingRequest.Builder()
                 .setInitialTrigger(0) // don't fire just because you're already inside
                 .addGeofences(active.map { r ->
@@ -52,11 +75,26 @@ class GeofenceManager(private val context: Context) {
                         .setCircularRegion(r.lat, r.lng, r.radius.toFloat())
                         .setExpirationDuration(Geofence.NEVER_EXPIRE)
                         .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
+                        .setNotificationResponsiveness(0) // as fast as Android allows
                         .build()
                 })
                 .build()
             client.addGeofences(request, pendingIntent)
-                .addOnFailureListener { Log.w("Fakarni", "Could not add geofences", it) }
+                .addOnSuccessListener {
+                    _status.value = "Watching ${active.size} place${if (active.size == 1) "" else "s"}"
+                }
+                .addOnFailureListener { e ->
+                    Log.w("Fakarni", "Could not add geofences", e)
+                    val code = (e as? ApiException)?.statusCode
+                    _status.value = when (code) {
+                        GeofenceStatusCodes.GEOFENCE_NOT_AVAILABLE ->
+                            "Not watching: turn on Location and \"Google Location Accuracy\" in phone settings"
+                        GeofenceStatusCodes.GEOFENCE_INSUFFICIENT_LOCATION_PERMISSION ->
+                            "Not watching: location must be \"Allow all the time\""
+                        null -> "Not watching: ${e.message}"
+                        else -> "Not watching: ${GeofenceStatusCodes.getStatusCodeString(code)}"
+                    }
+                }
         }
     }
 

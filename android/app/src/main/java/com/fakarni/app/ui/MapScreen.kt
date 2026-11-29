@@ -37,7 +37,19 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val reminders by store.reminders.collectAsStateWithLifecycle()
-    val perms = rememberPermissionState(geofences) { geofences.sync(store.all()) }
+    val app = context.applicationContext as com.fakarni.app.FakarniApp
+    val perms = rememberPermissionState(geofences) {
+        geofences.sync(store.all())
+        if (geofences.hasForegroundLocation()) app.liveWatcher.start()
+    }
+    val watchStatus by geofences.status.collectAsStateWithLifecycle()
+    var batteryOk by remember { mutableStateOf(geofences.isBatteryUnrestricted()) }
+    var notificationsOk by remember { mutableStateOf(geofences.hasNotifications()) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        batteryOk = geofences.isBatteryUnrestricted()
+        notificationsOk = geofences.hasNotifications()
+        onPauseOrDispose { }
+    }
 
     var draftCenter by remember { mutableStateOf<LatLng?>(null) }
     var draftRadius by remember { mutableDoubleStateOf(150.0) }
@@ -124,6 +136,12 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
                 Banner("Allow location so the map can show where you are.", "Allow", perms.requestForeground)
             } else if (!perms.background) {
                 Banner("Choose \"Allow all the time\" so reminders work when the app is closed.", "Open", perms.requestBackground)
+            } else if (!notificationsOk) {
+                Banner("Notifications are off, so reminders can't appear.", "Open") { openAppSettings(context) }
+            } else if (!batteryOk) {
+                Banner("Let Fakarni run in the background: set battery to \"Unrestricted\".", "Open") {
+                    requestBatteryUnrestricted(context)
+                }
             }
             if (draftCenter != null) {
                 DraftPanel(
@@ -161,6 +179,8 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
     if (showList) {
         ReminderList(
             reminders = reminders,
+            status = watchStatus,
+            onTestNotification = { com.fakarni.app.geo.Notifications.showTest(context) },
             onDismiss = { showList = false },
             onSelect = { r ->
                 showList = false
@@ -218,4 +238,20 @@ private fun distance(a: LatLng, b: LatLng): Double {
 private fun offsetEast(c: LatLng, meters: Double): LatLng {
     val dLng = Math.toDegrees(meters / (EARTH_R * cos(Math.toRadians(c.latitude))))
     return LatLng(c.latitude, c.longitude + dLng)
+}
+
+private fun openAppSettings(context: android.content.Context) {
+    context.startActivity(
+        android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            android.net.Uri.fromParts("package", context.packageName, null))
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    )
+}
+
+@SuppressLint("BatteryLife")
+private fun requestBatteryUnrestricted(context: android.content.Context) {
+    val direct = android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+        android.net.Uri.parse("package:${context.packageName}"))
+        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(direct) }.onFailure { openAppSettings(context) }
 }
