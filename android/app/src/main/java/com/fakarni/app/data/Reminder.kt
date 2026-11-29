@@ -39,8 +39,8 @@ data class Reminder(
                          else m >= fromMinutes || m <= toMinutes   // e.g. 22:00–02:00
             if (!inside) return false
         }
-        // GPS can bounce in and out at the edge; ignore repeats within 5 minutes.
-        lastFiredAtMillis?.let { if (now.toEpochMilli() - it < 5 * 60_000) return false }
+        // GPS can bounce in and out at the edge; ignore repeats within 2 minutes.
+        lastFiredAtMillis?.let { if (now.toEpochMilli() - it < 2 * 60_000) return false }
         return true
     }
 

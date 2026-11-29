@@ -40,6 +40,7 @@ adb shell input text "Buy%sbread"; sleep 3
 adb shell input keyevent 111   # hide keyboard (ESC)
 sleep 1
 tap_text "Only between certain hours" $((W - 120))
+tap_text "Remind me only once" $((W - 120))   # off, so the test can fire twice
 shot 3-editor 2
 
 # Walk away before saving, so we start outside the circle.
@@ -58,10 +59,8 @@ shot 6-notification-app-open 3
 adb shell cmd statusbar collapse
 
 # Test 2, app closed: go home, leave, come back, wait for Android's geofencing.
-adb shell service call notification 1 >/dev/null 2>&1 || true   # (cancel-all not reliable; fine)
-tap_text "Remind me only once" >/dev/null 2>&1 || true
 adb shell input keyevent 3   # HOME
-for i in $(seq 1 12); do adb emu geo fix 10.2300 36.8400; sleep 5; done
+for i in $(seq 1 26); do adb emu geo fix 10.2300 36.8400; sleep 5; done   # > 2 min, past the repeat guard
 for i in $(seq 1 24); do adb emu geo fix 10.1815 36.8065; sleep 5; done
 adb shell cmd statusbar expand-notifications
 shot 7-notification-app-closed 3
