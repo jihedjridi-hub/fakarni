@@ -40,6 +40,7 @@ class GeofenceManager(private val context: Context) {
     }
 
     fun hasForegroundLocation() = granted(Manifest.permission.ACCESS_FINE_LOCATION)
+    fun hasAnyLocation() = hasForegroundLocation() || granted(Manifest.permission.ACCESS_COARSE_LOCATION)
     fun hasBackgroundLocation() =
         Build.VERSION.SDK_INT < 29 || granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
     fun hasNotifications() =
@@ -54,7 +55,7 @@ class GeofenceManager(private val context: Context) {
     @SuppressLint("MissingPermission")
     fun sync(reminders: List<Reminder>) {
         if (!hasForegroundLocation()) {
-            _status.value = "Not watching: precise location is not allowed"
+            _status.value = "Not watching: location must be \"Precise\", not approximate"
             return
         }
         if (!hasBackgroundLocation()) {

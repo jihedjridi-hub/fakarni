@@ -20,7 +20,10 @@ import com.fakarni.app.geo.GeofenceManager
  * Step 2 is what lets reminders work while the app is closed.
  */
 class PermissionState(
+    /** Precise location (needed for reminders). */
     val foreground: Boolean,
+    /** Precise or approximate (enough for the blue dot on the map). */
+    val anyLocation: Boolean,
     val background: Boolean,
     val requestForeground: () -> Unit,
     val requestBackground: () -> Unit,
@@ -43,12 +46,14 @@ fun rememberPermissionState(geofences: GeofenceManager, onChanged: () -> Unit): 
         if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
     }.toTypedArray()
 
-    LaunchedEffect(Unit) { if (!geofences.hasForegroundLocation()) fgLauncher.launch(fgPerms) }
+    LaunchedEffect(Unit) { if (!geofences.hasAnyLocation()) fgLauncher.launch(fgPerms) }
 
     val foreground = remember(tick) { geofences.hasForegroundLocation() }
+    val anyLocation = remember(tick) { geofences.hasAnyLocation() }
     val background = remember(tick) { geofences.hasBackgroundLocation() }
     return PermissionState(
         foreground = foreground,
+        anyLocation = anyLocation,
         background = background,
         requestForeground = { fgLauncher.launch(fgPerms) },
         requestBackground = {

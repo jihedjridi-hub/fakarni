@@ -61,12 +61,16 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
     }
 
     // Jump to the user's position once, when location is allowed.
-    LaunchedEffect(perms.foreground) {
-        if (perms.foreground) {
-            LocationServices.getFusedLocationProviderClient(context).lastLocation
-                .addOnSuccessListener { loc ->
-                    if (loc != null) camera.position = CameraPosition.fromLatLngZoom(LatLng(loc.latitude, loc.longitude), 15f)
-                }
+    // Uses a fresh fix (lastLocation is often empty right after install or a restart).
+    LaunchedEffect(perms.anyLocation) {
+        if (perms.anyLocation) {
+            val client = LocationServices.getFusedLocationProviderClient(context)
+            val center: (android.location.Location?) -> Unit = { loc ->
+                if (loc != null) camera.position = CameraPosition.fromLatLngZoom(LatLng(loc.latitude, loc.longitude), 15f)
+            }
+            client.lastLocation.addOnSuccessListener(center)
+            client.getCurrentLocation(com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY, null)
+                .addOnSuccessListener(center)
         }
     }
 
@@ -86,8 +90,8 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = camera,
-            properties = MapProperties(isMyLocationEnabled = perms.foreground),
-            uiSettings = MapUiSettings(myLocationButtonEnabled = perms.foreground, zoomControlsEnabled = false),
+            properties = MapProperties(isMyLocationEnabled = perms.anyLocation),
+            uiSettings = MapUiSettings(myLocationButtonEnabled = perms.anyLocation, zoomControlsEnabled = false),
             onMapClick = { tapped ->
                 draftCenter = tapped
                 // Zoom in on the chosen place so the circle is easy to see and adjust.
@@ -132,8 +136,13 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (!perms.foreground) {
+            if (!perms.anyLocation) {
                 Banner("Allow location so the map can show where you are.", "Allow", perms.requestForeground)
+            } else if (!perms.foreground) {
+                // Android 12+ lets people pick "Approximate"; reminders need "Precise".
+                Banner("Turn on \"Precise\" location. Reminders can't work with approximate location.", "Fix") {
+                    perms.requestForeground()
+                }
             } else if (!perms.background) {
                 Banner("Choose \"Allow all the time\" so reminders work when the app is closed.", "Open", perms.requestBackground)
             } else if (!notificationsOk) {
