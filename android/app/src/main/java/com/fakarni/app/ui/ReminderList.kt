@@ -28,7 +28,11 @@ fun ReminderList(
         Text("Reminders", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(status, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
-                color = if (status.startsWith("Watching")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                color = when {
+                    status.startsWith("Watching") -> MaterialTheme.colorScheme.primary
+                    status.startsWith("Not watching") -> MaterialTheme.colorScheme.error
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                })
             TextButton(onClick = onTestNotification) { Text("Test notification") }
         }
         if (reminders.isEmpty()) {

@@ -86,19 +86,24 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
         else handle.position = offsetEast(c, draftRadius)
     }
 
+    val onPlace: (LatLng) -> Unit = { tapped ->
+        draftCenter = tapped
+        // Zoom in on the chosen place so the circle is easy to see and adjust.
+        scope.launch {
+            camera.animate(CameraUpdateFactory.newLatLngZoom(tapped, max(camera.position.zoom, 16f)), 600)
+        }
+    }
+
     Box(Modifier.fillMaxSize()) {
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = camera,
             properties = MapProperties(isMyLocationEnabled = perms.anyLocation),
             uiSettings = MapUiSettings(myLocationButtonEnabled = perms.anyLocation, zoomControlsEnabled = false),
-            onMapClick = { tapped ->
-                draftCenter = tapped
-                // Zoom in on the chosen place so the circle is easy to see and adjust.
-                scope.launch {
-                    camera.animate(CameraUpdateFactory.newLatLngZoom(tapped, max(camera.position.zoom, 16f)), 600)
-                }
-            },
+            // Tapping your own blue dot should also place a circle (the map treats it separately).
+            onMyLocationClick = { loc -> onPlace(LatLng(loc.latitude, loc.longitude)) },
+            onMapClick = { tapped -> onPlace(tapped) },
+            onMapLongClick = { tapped -> onPlace(tapped) },
         ) {
             reminders.forEach { r ->
                 val color = if (r.enabled) Color(0xFFFF9500) else Color.Gray
