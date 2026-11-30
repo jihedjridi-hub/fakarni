@@ -3,6 +3,9 @@
     <string name="app_name">Fakarni</string>
     <string name="reminders">Rappels</string>
     <string name="search">Rechercher</string>
+    <string name="search_hint">Rechercher un lieu</string>
+    <string name="search_error">La recherche ne fonctionne pas</string>
+    <string name="search_none">Aucun lieu trouvé</string>
     <string name="language">Langue</string>
     <string name="language_system">Langue du téléphone</string>
     <string name="add_here">Ajouter ici</string>

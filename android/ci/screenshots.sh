@@ -76,6 +76,12 @@ tap_text "Reminders"
 shot 5-list 3
 adb shell input keyevent 4   # close the list
 
+# Search: type a place and show the suggestions (or the error).
+tap_text "Search"; sleep 3
+adb shell input text "Tunis"; sleep 6
+shot 8-search 2
+adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2
+
 # Test 1, app open: walk back into the circle.
 for i in $(seq 1 6); do adb emu geo fix 10.1815 36.8065; sleep 2; done
 adb shell cmd statusbar expand-notifications

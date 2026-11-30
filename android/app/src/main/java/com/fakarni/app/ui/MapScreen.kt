@@ -131,28 +131,9 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
             .addOnSuccessListener { loc -> if (loc != null) onPlace(LatLng(loc.latitude, loc.longitude)) }
     }
 
-    // Search: Google's place search screen, then fly there and start a circle.
-    val searchLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        val data = res.data ?: return@rememberLauncherForActivityResult
-        if (res.resultCode == android.app.Activity.RESULT_OK) {
-            val place = com.google.android.libraries.places.widget.Autocomplete.getPlaceFromIntent(data)
-            place.location?.let { onPlace(it) }
-        } else if (res.resultCode == com.google.android.libraries.places.widget.AutocompleteActivity.RESULT_ERROR) {
-            val status = com.google.android.libraries.places.widget.Autocomplete.getStatusFromIntent(data)
-            com.fakarni.app.data.EventLog.add("Search failed: ${status.statusMessage ?: status.statusCode}")
-        }
-    }
-    val launchSearch: () -> Unit = {
-        if (com.fakarni.app.geo.PlacesSetup.ensure(context)) {
-            val intent = com.google.android.libraries.places.widget.Autocomplete.IntentBuilder(
-                com.google.android.libraries.places.widget.model.AutocompleteActivityMode.OVERLAY,
-                listOf(com.google.android.libraries.places.api.model.Place.Field.ID,
-                    com.google.android.libraries.places.api.model.Place.Field.DISPLAY_NAME,
-                    com.google.android.libraries.places.api.model.Place.Field.LOCATION),
-            ).build(context)
-            searchLauncher.launch(intent)
-        }
-    }
+    // Search: our own search screen, then fly there and start a circle.
+    var showSearch by remember { mutableStateOf(false) }
+    val launchSearch: () -> Unit = { showSearch = true }
 
     // Setup steps still missing, in the order Android asks for them.
     val setupSteps = buildList {
@@ -264,6 +245,10 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
             },
             onDelete = { store.delete(r.id); geofences.sync(store.all()); editing = null },
         )
+    }
+    if (showSearch) {
+        SearchSheet(near = camera.position.target, onDismiss = { showSearch = false },
+            onPicked = { showSearch = false; onPlace(it) })
     }
     if (showList) {
         ReminderList(
