@@ -3,12 +3,15 @@ package com.fakarni.app.ui
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,8 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fakarni.app.FakarniApp
+import com.fakarni.app.R
 import com.fakarni.app.data.*
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -33,6 +40,9 @@ fun ReminderEditor(
     onDelete: () -> Unit,
 ) {
     val context = LocalContext.current
+    val favoritesStore = (context.applicationContext as FakarniApp).favorites
+    val favorites by favoritesStore.items.collectAsStateWithLifecycle()
+
     var title by remember { mutableStateOf(initial.title) }
     var note by remember { mutableStateOf(initial.note) }
     var radius by remember { mutableDoubleStateOf(initial.radius) }
@@ -43,6 +53,7 @@ fun ReminderEditor(
     var day by remember { mutableLongStateOf(initial.onlyOnEpochDay ?: LocalDate.now().toEpochDay()) }
     var fireOnce by remember { mutableStateOf(initial.fireOnce) }
     var enabled by remember { mutableStateOf(initial.enabled) }
+    val isFavorite = title.isNotBlank() && favorites.any { it.title.equals(title.trim(), ignoreCase = true) }
 
     val timeFmt = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
     val dateFmt = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
@@ -66,7 +77,6 @@ fun ReminderEditor(
             Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Header
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiaryContainer),
                     contentAlignment = Alignment.Center) {
@@ -74,50 +84,85 @@ fun ReminderEditor(
                 }
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(if (isNew) "New reminder" else "Edit reminder",
+                    Text(stringResource(if (isNew) R.string.new_reminder else R.string.edit_reminder),
                         style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    Text("${formatMeters(radius * 2)} across", style = MaterialTheme.typography.bodySmall,
+                    Text(acrossText(radius * 2), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+
+            // Favourites: tap to fill in, × to remove.
+            if (favorites.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.favorites), style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        favorites.forEach { f ->
+                            InputChip(
+                                selected = f.title.equals(title.trim(), ignoreCase = true),
+                                onClick = { title = f.title; note = f.note },
+                                label = { Text(f.title, maxLines = 1) },
+                                leadingIcon = { Icon(Icons.Filled.Star, null, Modifier.size(16.dp)) },
+                                trailingIcon = {
+                                    Icon(Icons.Filled.Close, stringResource(R.string.remove_favorite),
+                                        Modifier.size(18.dp).clip(CircleShape).clickable { favoritesStore.remove(f.title) })
+                                },
+                            )
+                        }
+                    }
+                    Text(stringResource(R.string.favorites_hint), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
             OutlinedTextField(
                 title, { title = it }, Modifier.fillMaxWidth(),
-                label = { Text("What should I remind you?") },
+                label = { Text(stringResource(R.string.what_remind)) },
                 leadingIcon = { Icon(Icons.Filled.Edit, null) },
+                trailingIcon = {
+                    IconButton(enabled = title.isNotBlank(), onClick = {
+                        if (isFavorite) favoritesStore.remove(title) else favoritesStore.add(Favorite(title, note))
+                    }) {
+                        Icon(if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                            contentDescription = stringResource(if (isFavorite) R.string.remove_favorite else R.string.add_favorite),
+                            tint = if (isFavorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                },
                 singleLine = true, shape = MaterialTheme.shapes.medium,
             )
             OutlinedTextField(
                 note, { note = it }, Modifier.fillMaxWidth(),
-                label = { Text("Note (optional)") },
+                label = { Text(stringResource(R.string.note_optional)) },
                 leadingIcon = { Icon(Icons.Filled.Description, null) },
                 shape = MaterialTheme.shapes.medium,
             )
 
-            SectionCard("Area", Icons.Filled.RadioButtonChecked) {
+            SectionCard(stringResource(R.string.area), Icons.Filled.RadioButtonChecked) {
                 SizeChips(radius) { radius = it }
                 Slider(radius.toFloat(), { radius = it.toDouble() },
                     valueRange = MIN_RADIUS.toFloat()..MAX_RADIUS.toFloat())
             }
 
-            SectionCard("When", Icons.Filled.Schedule) {
-                OptionRow(Icons.Filled.AccessTime, "Only between certain hours", useHours) { useHours = it }
+            SectionCard(stringResource(R.string.when_title), Icons.Filled.Schedule) {
+                OptionRow(Icons.Filled.AccessTime, stringResource(R.string.only_hours), useHours) { useHours = it }
                 if (useHours) Row(Modifier.padding(start = 40.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AssistChip(onClick = { pickTime(from) { from = it } }, label = { Text("From ${minutesToTime(from).format(timeFmt)}") })
-                    AssistChip(onClick = { pickTime(to) { to = it } }, label = { Text("To ${minutesToTime(to).format(timeFmt)}") })
+                    AssistChip(onClick = { pickTime(from) { from = it } },
+                        label = { Text(stringResource(R.string.from_time, minutesToTime(from).format(timeFmt))) })
+                    AssistChip(onClick = { pickTime(to) { to = it } },
+                        label = { Text(stringResource(R.string.to_time, minutesToTime(to).format(timeFmt))) })
                 }
-                OptionRow(Icons.Filled.CalendarToday, "Only on a specific day", useDay) { useDay = it }
+                OptionRow(Icons.Filled.CalendarToday, stringResource(R.string.only_day), useDay) { useDay = it }
                 if (useDay) Row(Modifier.padding(start = 40.dp)) {
                     AssistChip(onClick = ::pickDay, label = { Text(epochDayToDate(day).format(dateFmt)) })
                 }
-                OptionRow(Icons.Filled.Repeat, "Remind me only once", fireOnce) { fireOnce = it }
-                Text("You'll be reminded when you enter the area and these rules match. In a car, a few seconds before you arrive.",
+                OptionRow(Icons.Filled.Repeat, stringResource(R.string.only_once), fireOnce) { fireOnce = it }
+                Text(stringResource(R.string.when_explainer),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             if (!isNew) {
-                SectionCard("Status", Icons.Filled.ToggleOn) {
-                    OptionRow(Icons.Filled.NotificationsActive, "Reminder is on", enabled) { enabled = it }
+                SectionCard(stringResource(R.string.status), Icons.Filled.ToggleOn) {
+                    OptionRow(Icons.Filled.NotificationsActive, stringResource(R.string.reminder_on), enabled) { enabled = it }
                 }
             }
 
@@ -135,13 +180,13 @@ fun ReminderEditor(
                     ))
                 },
             ) {
-                Icon(Icons.Filled.Check, null); Spacer(Modifier.width(8.dp)); Text("Save")
+                Icon(Icons.Filled.Check, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.save))
             }
             if (!isNew) {
                 OutlinedButton(
                     onClick = onDelete, modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Icon(Icons.Filled.Delete, null); Spacer(Modifier.width(8.dp)); Text("Delete reminder") }
+                ) { Icon(Icons.Filled.Delete, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.delete_reminder)) }
             }
         }
     }

@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -33,6 +35,10 @@ import com.fakarni.app.data.Reminder
 import com.fakarni.app.data.ReminderStore
 import com.fakarni.app.data.formatMeters
 import com.fakarni.app.geo.GeofenceManager
+import com.fakarni.app.geo.WatchStatus
+import com.fakarni.app.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import com.fakarni.app.geo.Notifications
 import com.fakarni.app.ui.theme.Brand
 import com.fakarni.app.ui.theme.Coral
@@ -50,7 +56,7 @@ const val MIN_RADIUS = 50.0
 const val MAX_RADIUS = 2000.0
 
 /** Quick sizes, by diameter, as people describe them. */
-val SIZE_PRESETS = listOf(100.0 to "100 m", 300.0 to "300 m", 1000.0 to "1 km", 3000.0 to "3 km")
+val SIZE_PRESETS = listOf(100.0, 300.0, 1000.0, 3000.0)
 
 @SuppressLint("MissingPermission")
 @Composable
@@ -125,14 +131,37 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
             .addOnSuccessListener { loc -> if (loc != null) onPlace(LatLng(loc.latitude, loc.longitude)) }
     }
 
+    // Search: Google's place search screen, then fly there and start a circle.
+    val searchLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        val data = res.data ?: return@rememberLauncherForActivityResult
+        if (res.resultCode == android.app.Activity.RESULT_OK) {
+            val place = com.google.android.libraries.places.widget.Autocomplete.getPlaceFromIntent(data)
+            place.location?.let { onPlace(it) }
+        } else if (res.resultCode == com.google.android.libraries.places.widget.AutocompleteActivity.RESULT_ERROR) {
+            val status = com.google.android.libraries.places.widget.Autocomplete.getStatusFromIntent(data)
+            com.fakarni.app.data.EventLog.add("Search failed: ${status.statusMessage ?: status.statusCode}")
+        }
+    }
+    val launchSearch: () -> Unit = {
+        if (com.fakarni.app.geo.PlacesSetup.ensure(context)) {
+            val intent = com.google.android.libraries.places.widget.Autocomplete.IntentBuilder(
+                com.google.android.libraries.places.widget.model.AutocompleteActivityMode.OVERLAY,
+                listOf(com.google.android.libraries.places.api.model.Place.Field.ID,
+                    com.google.android.libraries.places.api.model.Place.Field.DISPLAY_NAME,
+                    com.google.android.libraries.places.api.model.Place.Field.LOCATION),
+            ).build(context)
+            searchLauncher.launch(intent)
+        }
+    }
+
     // Setup steps still missing, in the order Android asks for them.
     val setupSteps = buildList {
-        if (!perms.anyLocation) add(SetupStep(Icons.Filled.LocationOff, "Allow location", "So the map can show where you are.", "Allow", perms.requestForeground))
-        else if (!perms.foreground) add(SetupStep(Icons.Filled.GpsNotFixed, "Turn on Precise location", "Reminders can't work with approximate location.", "Fix", perms.requestForeground))
-        else if (!perms.background) add(SetupStep(Icons.Filled.LocationOn, "Allow location all the time", "So reminders work when the app is closed.", "Open", perms.requestBackground))
-        if (!notificationsOk) add(SetupStep(Icons.Filled.NotificationsOff, "Turn on notifications", "Otherwise reminders can't appear.", "Open") { openAppSettings(context) })
-        else if (!loudOk) add(SetupStep(Icons.Filled.VolumeOff, "Make reminders pop up", "They're set to quiet. Turn on sound and pop-up.", "Open") { Notifications.openChannelSettings(context) })
-        if (!batteryOk) add(SetupStep(Icons.Filled.BatteryAlert, "Allow background use", "Set battery to \"Unrestricted\" so Android doesn't stop reminders.", "Open") { requestBatteryUnrestricted(context) })
+        if (!perms.anyLocation) add(SetupStep(Icons.Filled.LocationOff, stringResource(R.string.setup_location_title), stringResource(R.string.setup_location_detail), stringResource(R.string.action_allow), perms.requestForeground))
+        else if (!perms.foreground) add(SetupStep(Icons.Filled.GpsNotFixed, stringResource(R.string.setup_precise_title), stringResource(R.string.setup_precise_detail), stringResource(R.string.action_fix), perms.requestForeground))
+        else if (!perms.background) add(SetupStep(Icons.Filled.LocationOn, stringResource(R.string.setup_always_title), stringResource(R.string.setup_always_detail), stringResource(R.string.action_open), perms.requestBackground))
+        if (!notificationsOk) add(SetupStep(Icons.Filled.NotificationsOff, stringResource(R.string.setup_notif_title), stringResource(R.string.setup_notif_detail), stringResource(R.string.action_open)) { openAppSettings(context) })
+        else if (!loudOk) add(SetupStep(Icons.Filled.VolumeOff, stringResource(R.string.setup_loud_title), stringResource(R.string.setup_loud_detail), stringResource(R.string.action_open)) { Notifications.openChannelSettings(context) })
+        if (!batteryOk) add(SetupStep(Icons.Filled.BatteryAlert, stringResource(R.string.setup_battery_title), stringResource(R.string.setup_battery_detail), stringResource(R.string.action_open)) { requestBatteryUnrestricted(context) })
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -177,6 +206,8 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
                 count = reminders.size,
                 status = watchStatus,
                 onList = { showList = true },
+                onSearch = { launchSearch() },
+                onLanguage = { setAppLanguage(it) },
             )
             AnimatedVisibility(setupSteps.isNotEmpty() && draftCenter == null, enter = fadeIn(), exit = fadeOut()) {
                 setupSteps.firstOrNull()?.let { SetupCard(it, remaining = setupSteps.size) }
@@ -205,7 +236,7 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
                         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.TouchApp, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(8.dp))
-                            Text("Tap the map to add a place", style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.hint_tap_map), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                     Spacer(Modifier.weight(1f))
@@ -213,7 +244,7 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
                         ExtendedFloatingActionButton(
                             onClick = addHere,
                             icon = { Icon(Icons.Filled.MyLocation, null) },
-                            text = { Text("Add here") },
+                            text = { Text(stringResource(R.string.add_here)) },
                         )
                     }
                 }
@@ -251,7 +282,7 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
 }
 
 @Composable
-private fun TopBar(count: Int, status: String, onList: () -> Unit) {
+private fun TopBar(count: Int, status: WatchStatus, onList: () -> Unit, onSearch: () -> Unit, onLanguage: (String) -> Unit) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 4.dp) {
         Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -261,12 +292,16 @@ private fun TopBar(count: Int, status: String, onList: () -> Unit) {
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Fakarni", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 StatusLine(status)
             }
+            IconButton(onClick = onSearch) {
+                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
+            }
+            LanguageMenu(onLanguage)
             IconButton(onClick = onList) {
                 BadgedBox(badge = { if (count > 0) Badge { Text("$count") } }) {
-                    Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Reminders")
+                    Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.reminders))
                 }
             }
         }
@@ -274,18 +309,16 @@ private fun TopBar(count: Int, status: String, onList: () -> Unit) {
 }
 
 @Composable
-fun StatusLine(status: String) {
-    val ok = status.startsWith("Watching")
-    val bad = status.startsWith("Not watching")
+fun StatusLine(status: WatchStatus) {
     val color = when {
-        ok -> Color(0xFF1E9E5A)
-        bad -> MaterialTheme.colorScheme.error
+        status.ok -> Color(0xFF1E9E5A)
+        status.bad -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(color))
         Spacer(Modifier.width(6.dp))
-        Text(status, style = MaterialTheme.typography.bodySmall, color = color, maxLines = 2)
+        Text(statusText(status), style = MaterialTheme.typography.bodySmall, color = color, maxLines = 2)
     }
 }
 
@@ -299,7 +332,7 @@ private fun SetupCard(step: SetupStep, remaining: Int) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (remaining > 1) "${step.title}  ·  $remaining steps left" else step.title,
+                    if (remaining > 1) stringResource(R.string.steps_left, step.title, remaining) else step.title,
                     style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
                 Text(step.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
@@ -317,27 +350,27 @@ private fun DraftPanel(radius: Double, onRadius: (Double) -> Unit, onCancel: () 
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("How big is the area?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("${formatMeters(radius * 2)} across", style = MaterialTheme.typography.headlineSmall,
+                    Text(stringResource(R.string.how_big), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(acrossText(radius * 2), style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
-                IconButton(onClick = onCancel) { Icon(Icons.Filled.Close, contentDescription = "Cancel") }
+                IconButton(onClick = onCancel) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel)) }
             }
             Spacer(Modifier.height(8.dp))
             SizeChips(radius, onRadius)
             Slider(value = radius.toFloat(), onValueChange = { onRadius(it.toDouble()) },
                 valueRange = MIN_RADIUS.toFloat()..MAX_RADIUS.toFloat())
             Text(
-                if (radius < 100) "Small areas can be missed by GPS. 200 m or more is safer."
-                else "Tip: long-press the light-blue pin on the edge and drag it.",
+                if (radius < 100) stringResource(R.string.small_area_warning)
+                else stringResource(R.string.drag_tip),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (radius < 100) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(12.dp))
             Button(onClick = onNext, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                Text("Next")
+                Text(stringResource(R.string.next))
                 Spacer(Modifier.width(6.dp))
-                Icon(Icons.Filled.ArrowForward, null, Modifier.size(18.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp))
             }
         }
     }
@@ -347,9 +380,9 @@ private fun DraftPanel(radius: Double, onRadius: (Double) -> Unit, onCancel: () 
 @Composable
 fun SizeChips(radius: Double, onRadius: (Double) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SIZE_PRESETS.forEach { (diameter, label) ->
+        SIZE_PRESETS.forEach { diameter ->
             val r = (diameter / 2).coerceIn(MIN_RADIUS, MAX_RADIUS)
-            FilterChip(selected = abs(radius - r) < 1, onClick = { onRadius(r) }, label = { Text(label) })
+            FilterChip(selected = abs(radius - r) < 1, onClick = { onRadius(r) }, label = { Text(metersText(diameter)) })
         }
     }
 }
@@ -381,4 +414,46 @@ private fun requestBatteryUnrestricted(context: Context) {
     val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { context.startActivity(direct) }.onFailure { openAppSettings(context) }
+}
+
+@Composable
+fun metersText(m: Double): String =
+    if (m >= 1000) stringResource(R.string.unit_km, m / 1000) else stringResource(R.string.unit_m, m.toInt())
+
+@Composable
+fun acrossText(diameter: Double): String = stringResource(R.string.across, metersText(diameter))
+
+@Composable
+fun statusText(s: WatchStatus): String = when (s.kind) {
+    WatchStatus.Kind.NOT_STARTED -> stringResource(R.string.status_starting)
+    WatchStatus.Kind.WATCHING -> androidx.compose.ui.res.pluralStringResource(R.plurals.status_watching, s.count, s.count)
+    WatchStatus.Kind.NONE_ON -> stringResource(R.string.status_none_on)
+    WatchStatus.Kind.NEED_PRECISE -> stringResource(R.string.status_need_precise)
+    WatchStatus.Kind.NEED_ALWAYS -> stringResource(R.string.status_need_always)
+    WatchStatus.Kind.LOCATION_OFF -> stringResource(R.string.status_location_off)
+    WatchStatus.Kind.ERROR -> stringResource(R.string.status_error, s.detail)
+}
+
+/** "" = follow the phone; otherwise "en", "fr" or "ar". Applies at once and is remembered. */
+fun setAppLanguage(tag: String) {
+    androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
+        if (tag.isEmpty()) androidx.core.os.LocaleListCompat.getEmptyLocaleList()
+        else androidx.core.os.LocaleListCompat.forLanguageTags(tag)
+    )
+}
+
+@Composable
+private fun LanguageMenu(onLanguage: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Filled.Language, contentDescription = stringResource(R.string.language))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            listOf("" to stringResource(R.string.language_system), "en" to "English", "fr" to "Français", "ar" to "العربية")
+                .forEach { (tag, label) ->
+                    DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onLanguage(tag) })
+                }
+        }
+    }
 }

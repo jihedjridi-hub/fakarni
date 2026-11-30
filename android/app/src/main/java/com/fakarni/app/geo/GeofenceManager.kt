@@ -28,8 +28,13 @@ class GeofenceManager(private val context: Context) {
     private val client = LocationServices.getGeofencingClient(context)
 
     /** Human-readable state shown in the app, so problems are visible instead of silent. */
-    private val _status = MutableStateFlow("Not started")
-    val status: StateFlow<String> = _status
+    private val _status = MutableStateFlow(WatchStatus(WatchStatus.Kind.NOT_STARTED))
+    val status: StateFlow<WatchStatus> = _status
+
+    private fun setStatus(s: WatchStatus, log: String) {
+        _status.value = s
+        com.fakarni.app.data.EventLog.add(log)
+    }
 
     private val pendingIntent: PendingIntent by lazy {
         val intent = Intent(context, GeofenceReceiver::class.java)
@@ -81,17 +86,17 @@ class GeofenceManager(private val context: Context) {
     @SuppressLint("MissingPermission")
     private fun doSync(reminders: List<Reminder>) {
         if (!hasForegroundLocation()) {
-            _status.value = "Not watching: location must be \"Precise\", not approximate"
+            setStatus(WatchStatus(WatchStatus.Kind.NEED_PRECISE), "Not watching: location is not Precise")
             finished(); return
         }
         if (!hasBackgroundLocation()) {
-            _status.value = "Not watching: location must be \"Allow all the time\""
+            setStatus(WatchStatus(WatchStatus.Kind.NEED_ALWAYS), "Not watching: location is not 'Allow all the time'")
             finished(); return
         }
         val active = reminders.filter { it.enabled }.take(MAX_REMINDERS)
         client.removeGeofences(pendingIntent).addOnCompleteListener {
             if (active.isEmpty()) {
-                _status.value = "No reminders switched on"
+                _status.value = WatchStatus(WatchStatus.Kind.NONE_ON)
                 finished(); return@addOnCompleteListener
             }
             val request = GeofencingRequest.Builder()
@@ -109,22 +114,19 @@ class GeofenceManager(private val context: Context) {
                 .build()
             client.addGeofences(request, pendingIntent)
                 .addOnSuccessListener {
-                    _status.value = "Watching ${active.size} place${if (active.size == 1) "" else "s"}"
-                    com.fakarni.app.data.EventLog.add(_status.value)
+                    setStatus(WatchStatus(WatchStatus.Kind.WATCHING, active.size), "Watching ${active.size} place(s)")
                     finished()
                 }
                 .addOnFailureListener { e ->
                     Log.w("Fakarni", "Could not add geofences", e)
                     val code = (e as? ApiException)?.statusCode
-                    _status.value = when (code) {
-                        GeofenceStatusCodes.GEOFENCE_NOT_AVAILABLE ->
-                            "Not watching: turn on Location and \"Google Location Accuracy\" in phone settings"
-                        GeofenceStatusCodes.GEOFENCE_INSUFFICIENT_LOCATION_PERMISSION ->
-                            "Not watching: location must be \"Allow all the time\""
-                        null -> "Not watching: ${e.message}"
-                        else -> "Not watching: ${GeofenceStatusCodes.getStatusCodeString(code)}"
+                    val st = when (code) {
+                        GeofenceStatusCodes.GEOFENCE_NOT_AVAILABLE -> WatchStatus(WatchStatus.Kind.LOCATION_OFF)
+                        GeofenceStatusCodes.GEOFENCE_INSUFFICIENT_LOCATION_PERMISSION -> WatchStatus(WatchStatus.Kind.NEED_ALWAYS)
+                        null -> WatchStatus(WatchStatus.Kind.ERROR, detail = e.message ?: "")
+                        else -> WatchStatus(WatchStatus.Kind.ERROR, detail = GeofenceStatusCodes.getStatusCodeString(code))
                     }
-                    com.fakarni.app.data.EventLog.add(_status.value)
+                    setStatus(st, "Not watching: ${st.kind} ${st.detail}")
                     finished(failedWith = reminders)
                 }
         }
@@ -145,4 +147,11 @@ class GeofenceManager(private val context: Context) {
         const val APPROACH_METERS = 1500.0
         const val APPROACH_PREFIX = "approach:"
     }
+}
+
+/** What the app is doing with your places, shown (translated) in the top bar and list. */
+data class WatchStatus(val kind: Kind, val count: Int = 0, val detail: String = "") {
+    enum class Kind { NOT_STARTED, WATCHING, NONE_ON, NEED_PRECISE, NEED_ALWAYS, LOCATION_OFF, ERROR }
+    val ok get() = kind == Kind.WATCHING
+    val bad get() = kind in setOf(Kind.NEED_PRECISE, Kind.NEED_ALWAYS, Kind.LOCATION_OFF, Kind.ERROR)
 }

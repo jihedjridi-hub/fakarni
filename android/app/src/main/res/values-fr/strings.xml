@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fakarni</string>
+    <string name="reminders">Rappels</string>
+    <string name="search">Rechercher</string>
+    <string name="language">Langue</string>
+    <string name="language_system">Langue du téléphone</string>
+    <string name="add_here">Ajouter ici</string>
+    <string name="hint_tap_map">Touchez la carte pour ajouter un lieu</string>
+    <string name="steps_left">%1$s  ·  encore %2$d étapes</string>
+    <string name="how_big">Quelle taille pour la zone ?</string>
+    <string name="cancel">Annuler</string>
+    <string name="small_area_warning">Le GPS peut manquer les petites zones. 200 m ou plus, c\'est plus sûr.</string>
+    <string name="drag_tip">Astuce : appuyez longuement sur l\'épingle bleu clair au bord et faites-la glisser.</string>
+    <string name="next">Suivant</string>
+    <string name="unit_m">%1$d m</string>
+    <string name="unit_km">%1$.1f km</string>
+    <string name="across">%1$s de diamètre</string>
+
+    <string name="setup_location_title">Autoriser la localisation</string>
+    <string name="setup_location_detail">Pour que la carte montre où vous êtes.</string>
+    <string name="setup_precise_title">Activer la position exacte</string>
+    <string name="setup_precise_detail">Les rappels ne fonctionnent pas avec une position approximative.</string>
+    <string name="setup_always_title">Autoriser la localisation tout le temps</string>
+    <string name="setup_always_detail">Pour que les rappels marchent même appli fermée.</string>
+    <string name="setup_notif_title">Activer les notifications</string>
+    <string name="setup_notif_detail">Sinon les rappels ne peuvent pas s\'afficher.</string>
+    <string name="setup_loud_title">Faire apparaître les rappels</string>
+    <string name="setup_loud_detail">Ils sont en mode silencieux. Activez le son et l\'affichage à l\'écran.</string>
+    <string name="setup_battery_title">Autoriser l\'arrière-plan</string>
+    <string name="setup_battery_detail">Réglez la batterie sur « Sans restriction » pour qu\'Android n\'arrête pas les rappels.</string>
+    <string name="action_allow">Autoriser</string>
+    <string name="action_fix">Corriger</string>
+    <string name="action_open">Ouvrir</string>
+
+    <string name="status_starting">Démarrage…</string>
+    <plurals name="status_watching">
+        <item quantity="one">Surveille %d lieu</item>
+        <item quantity="many">Surveille %d lieux</item>
+        <item quantity="other">Surveille %d lieux</item>
+    </plurals>
+    <string name="status_none_on">Aucun rappel activé</string>
+    <string name="status_need_precise">Pas de surveillance : la position doit être exacte</string>
+    <string name="status_need_always">Pas de surveillance : la localisation doit être « Toujours autoriser »</string>
+    <string name="status_location_off">Pas de surveillance : activez la localisation et la précision Google</string>
+    <string name="status_error">Pas de surveillance : %1$s</string>
+
+    <string name="new_reminder">Nouveau rappel</string>
+    <string name="edit_reminder">Modifier le rappel</string>
+    <string name="favorites">Favoris</string>
+    <string name="favorites_hint">Touchez-en un pour remplir le rappel. L\'étoile enregistre le texte saisi.</string>
+    <string name="add_favorite">Ajouter aux favoris</string>
+    <string name="remove_favorite">Retirer des favoris</string>
+    <string name="what_remind">De quoi dois-je vous rappeler ?</string>
+    <string name="note_optional">Note (facultatif)</string>
+    <string name="area">Zone</string>
+    <string name="when_title">Quand</string>
+    <string name="only_hours">Seulement à certaines heures</string>
+    <string name="from_time">De %1$s</string>
+    <string name="to_time">À %1$s</string>
+    <string name="only_day">Seulement un jour précis</string>
+    <string name="only_once">Me le rappeler une seule fois</string>
+    <string name="when_explainer">Le rappel s\'affiche quand vous entrez dans la zone et que ces règles sont respectées. En voiture, quelques secondes avant d\'arriver.</string>
+    <string name="status">État</string>
+    <string name="reminder_on">Rappel activé</string>
+    <string name="save">Enregistrer</string>
+    <string name="delete_reminder">Supprimer le rappel</string>
+
+    <string name="your_places">Vos lieux</string>
+    <string name="no_reminders">Pas encore de rappel</string>
+    <string name="no_reminders_hint">Touchez un lieu sur la carte pour en ajouter un.</string>
+    <string name="too_many">Android peut surveiller %1$d lieux à la fois ; les autres sont ignorés.</string>
+    <string name="test">Tester</string>
+    <string name="sound_settings">Son et affichage</string>
+    <string name="status_explainer">Près d\'un lieu, Fakarni suit votre GPS de près ; en voiture, il vous prévient quelques secondes avant d\'arriver.</string>
+    <string name="recent_activity">Activité récente</string>
+    <string name="nothing_yet">Rien pour l\'instant.</string>
+    <string name="every_time">à chaque fois</string>
+
+    <string name="channel_reminders">Rappels de lieu</string>
+    <string name="channel_reminders_desc">S\'affiche avec son et vibration quand vous arrivez à un lieu</string>
+    <string name="you_arrived">Vous êtes arrivé.</string>
+    <string name="you">Vous</string>
+    <string name="mark_as_read">Marquer comme lu</string>
+    <string name="reply">Répondre</string>
+    <string name="test_title">Rappel de test</string>
+    <string name="test_note">Les notifications fonctionnent sur ce téléphone.</string>
+    <string name="channel_nearby">Suivi à proximité</string>
+    <string name="channel_nearby_desc">Affiché quand Fakarni suit votre position près d\'un de vos lieux</string>
+    <string name="nearby_title">Près d\'un de vos lieux</string>
+    <string name="nearby_text">Fakarni surveille pour vous rappeler à temps.</string>
+</resources>

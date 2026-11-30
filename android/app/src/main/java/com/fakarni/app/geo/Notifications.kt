@@ -27,8 +27,8 @@ object Notifications {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.deleteNotificationChannel("reminders")   // old, quieter channel
         val sound = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
-        val channel = NotificationChannel(CHANNEL, "Place reminders", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Pops up with sound and vibration when you arrive at a place"
+        val channel = NotificationChannel(CHANNEL, context.getString(R.string.channel_reminders), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = context.getString(R.string.channel_reminders_desc)
             setSound(sound, android.media.AudioAttributes.Builder()
                 .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_EVENT)
                 .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
@@ -65,12 +65,12 @@ object Notifications {
             context, 0, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val text = r.note.ifBlank { "You've arrived." }
+        val text = r.note.ifBlank { context.getString(R.string.you_arrived) }
         val notifId = r.id.hashCode()
 
         // Message style: this is what Android Auto needs to chime in the car, show a card
         // on the car screen and let Google Assistant read the reminder aloud.
-        val me = Person.Builder().setName("You").build()
+        val me = Person.Builder().setName(context.getString(R.string.you)).build()
         val sender = Person.Builder().setName(r.title).setKey("fakarni:${r.id}")
             .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher)).build()
         val style = NotificationCompat.MessagingStyle(me)
@@ -78,17 +78,17 @@ object Notifications {
             .addMessage(text, System.currentTimeMillis(), sender)
 
         val markRead = NotificationCompat.Action.Builder(
-            R.drawable.ic_notification, "Mark as read",
+            R.drawable.ic_notification, context.getString(R.string.mark_as_read),
             ReminderActionReceiver.pending(context, ReminderActionReceiver.MARK_READ, r.id, notifId, mutable = false),
         ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
             .setShowsUserInterface(false).build()
 
         val reply = NotificationCompat.Action.Builder(
-            R.drawable.ic_notification, "Reply",
+            R.drawable.ic_notification, context.getString(R.string.reply),
             ReminderActionReceiver.pending(context, ReminderActionReceiver.REPLY, r.id, notifId, mutable = true),
         ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
             .setShowsUserInterface(false)
-            .addRemoteInput(RemoteInput.Builder(ReminderActionReceiver.KEY_REPLY).setLabel("Reply").build())
+            .addRemoteInput(RemoteInput.Builder(ReminderActionReceiver.KEY_REPLY).setLabel(context.getString(R.string.reply)).build())
             .build()
 
         val n = NotificationCompat.Builder(context, CHANNEL)
@@ -113,6 +113,6 @@ object Notifications {
 
     /** Shows a sample notification so you can check notifications work on this phone. */
     fun showTest(context: Context) =
-        show(context, Reminder(id = "test", title = "Test reminder", note = "Notifications work on this phone.",
+        show(context, Reminder(id = "test", title = context.getString(R.string.test_title), note = context.getString(R.string.test_note),
             lat = 0.0, lng = 0.0, radius = 1.0))
 }

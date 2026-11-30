@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">فكّرني</string>
+    <string name="reminders">التذكيرات</string>
+    <string name="search">بحث</string>
+    <string name="language">اللغة</string>
+    <string name="language_system">لغة الهاتف</string>
+    <string name="add_here">أضف هنا</string>
+    <string name="hint_tap_map">المس الخريطة لإضافة مكان</string>
+    <string name="steps_left">%1$s  ·  بقيت %2$d خطوات</string>
+    <string name="how_big">ما حجم المنطقة؟</string>
+    <string name="cancel">إلغاء</string>
+    <string name="small_area_warning">قد لا يلتقط GPS المناطق الصغيرة. 200 م أو أكثر أفضل.</string>
+    <string name="drag_tip">نصيحة: اضغط مطوّلًا على الدبوس الأزرق الفاتح عند الحافة واسحبه.</string>
+    <string name="next">التالي</string>
+    <string name="unit_m">%1$d م</string>
+    <string name="unit_km">%1$.1f كم</string>
+    <string name="across">قطرها %1$s</string>
+
+    <string name="setup_location_title">اسمح بالوصول إلى الموقع</string>
+    <string name="setup_location_detail">حتى تُظهر الخريطة مكانك.</string>
+    <string name="setup_precise_title">فعّل الموقع الدقيق</string>
+    <string name="setup_precise_detail">لا تعمل التذكيرات مع الموقع التقريبي.</string>
+    <string name="setup_always_title">اسمح بالموقع طوال الوقت</string>
+    <string name="setup_always_detail">حتى تعمل التذكيرات والتطبيق مغلق.</string>
+    <string name="setup_notif_title">فعّل الإشعارات</string>
+    <string name="setup_notif_detail">وإلا فلن تظهر التذكيرات.</string>
+    <string name="setup_loud_title">اجعل التذكيرات تظهر على الشاشة</string>
+    <string name="setup_loud_detail">التذكيرات صامتة حاليًا. فعّل الصوت والظهور على الشاشة.</string>
+    <string name="setup_battery_title">اسمح بالعمل في الخلفية</string>
+    <string name="setup_battery_detail">اضبط البطارية على «غير مقيّد» حتى لا يوقف أندرويد التذكيرات.</string>
+    <string name="action_allow">سماح</string>
+    <string name="action_fix">إصلاح</string>
+    <string name="action_open">فتح</string>
+
+    <string name="status_starting">جارٍ البدء…</string>
+    <plurals name="status_watching">
+        <item quantity="zero">لا يراقب أي مكان</item>
+        <item quantity="one">يراقب مكانًا واحدًا</item>
+        <item quantity="two">يراقب مكانين</item>
+        <item quantity="few">يراقب %d أماكن</item>
+        <item quantity="many">يراقب %d مكانًا</item>
+        <item quantity="other">يراقب %d مكان</item>
+    </plurals>
+    <string name="status_none_on">لا توجد تذكيرات مفعّلة</string>
+    <string name="status_need_precise">لا مراقبة: يجب أن يكون الموقع دقيقًا</string>
+    <string name="status_need_always">لا مراقبة: يجب السماح بالموقع «طوال الوقت»</string>
+    <string name="status_location_off">لا مراقبة: فعّل الموقع ودقة الموقع من Google</string>
+    <string name="status_error">لا مراقبة: %1$s</string>
+
+    <string name="new_reminder">تذكير جديد</string>
+    <string name="edit_reminder">تعديل التذكير</string>
+    <string name="favorites">المفضلة</string>
+    <string name="favorites_hint">المس أحدها لملء التذكير. استخدم النجمة لحفظ النص الذي كتبته.</string>
+    <string name="add_favorite">أضف إلى المفضلة</string>
+    <string name="remove_favorite">أزل من المفضلة</string>
+    <string name="what_remind">بماذا أذكّرك؟</string>
+    <string name="note_optional">ملاحظة (اختياري)</string>
+    <string name="area">المنطقة</string>
+    <string name="when_title">متى</string>
+    <string name="only_hours">في ساعات معيّنة فقط</string>
+    <string name="from_time">من %1$s</string>
+    <string name="to_time">إلى %1$s</string>
+    <string name="only_day">في يوم محدّد فقط</string>
+    <string name="only_once">ذكّرني مرة واحدة فقط</string>
+    <string name="when_explainer">ستصلك التذكرة عند دخولك المنطقة إذا تحققت هذه الشروط. في السيارة، قبل وصولك ببضع ثوانٍ.</string>
+    <string name="status">الحالة</string>
+    <string name="reminder_on">التذكير مفعّل</string>
+    <string name="save">حفظ</string>
+    <string name="delete_reminder">حذف التذكير</string>
+
+    <string name="your_places">أماكنك</string>
+    <string name="no_reminders">لا توجد تذكيرات بعد</string>
+    <string name="no_reminders_hint">المس مكانًا على الخريطة لإضافة تذكير.</string>
+    <string name="too_many">يمكن لأندرويد مراقبة %1$d مكانًا في وقت واحد، ويتم تجاهل الباقي.</string>
+    <string name="test">تجربة</string>
+    <string name="sound_settings">إعدادات الصوت والظهور</string>
+    <string name="status_explainer">قرب أي مكان، يتابع فكّرني موقعك بدقة، وفي السيارة ينبّهك قبل وصولك ببضع ثوانٍ.</string>
+    <string name="recent_activity">النشاط الأخير</string>
+    <string name="nothing_yet">لا شيء بعد.</string>
+    <string name="every_time">في كل مرة</string>
+
+    <string name="channel_reminders">تذكيرات الأماكن</string>
+    <string name="channel_reminders_desc">تظهر مع صوت واهتزاز عند وصولك إلى مكان</string>
+    <string name="you_arrived">لقد وصلت.</string>
+    <string name="you">أنت</string>
+    <string name="mark_as_read">تعليم كمقروء</string>
+    <string name="reply">ردّ</string>
+    <string name="test_title">تذكير تجريبي</string>
+    <string name="test_note">الإشعارات تعمل على هذا الهاتف.</string>
+    <string name="channel_nearby">التتبّع القريب</string>
+    <string name="channel_nearby_desc">يظهر بينما يتابع فكّرني موقعك قرب أحد أماكنك</string>
+    <string name="nearby_title">قرب أحد أماكنك</string>
+    <string name="nearby_text">فكّرني يراقب ليذكّرك في الوقت المناسب.</string>
+</resources>

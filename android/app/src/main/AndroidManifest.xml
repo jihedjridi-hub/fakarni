@@ -17,7 +17,9 @@
 
     <application
         android:name=".FakarniApp"
-        android:label="Fakarni"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:localeConfig="@xml/locales_config"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Theme.Fakarni"
@@ -44,6 +46,13 @@
         </activity>
 
         <receiver android:name=".geo.GeofenceReceiver" android:exported="false" />
+        <!-- Remembers the in-app language choice on Android 12 and older. -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data android:name="autoStoreLocales" android:value="true" />
+        </service>
         <receiver android:name=".geo.ReminderActionReceiver" android:exported="false" />
         <service
             android:name=".geo.ApproachService"

@@ -113,16 +113,16 @@ class ApproachService : Service() {
     private fun buildNotification(): Notification {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Nearby tracking", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shown while Fakarni follows your location near one of your places"
+            NotificationChannel(CHANNEL, getString(R.string.channel_nearby), NotificationManager.IMPORTANCE_LOW).apply {
+                description = getString(R.string.channel_nearby_desc)
             }
         )
         val open = PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Near one of your places")
-            .setContentText("Fakarni is watching so it can remind you on time.")
+            .setContentTitle(getString(R.string.nearby_title))
+            .setContentText(getString(R.string.nearby_text))
             .setOngoing(true)
             .setContentIntent(open)
             .build()

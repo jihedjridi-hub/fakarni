@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fakarni</string>
+    <string name="reminders">Reminders</string>
+    <string name="search">Search</string>
+    <string name="language">Language</string>
+    <string name="language_system">Phone language</string>
+    <string name="add_here">Add here</string>
+    <string name="hint_tap_map">Tap the map to add a place</string>
+    <string name="steps_left">%1$s  ·  %2$d steps left</string>
+    <string name="how_big">How big is the area?</string>
+    <string name="cancel">Cancel</string>
+    <string name="small_area_warning">Small areas can be missed by GPS. 200 m or more is safer.</string>
+    <string name="drag_tip">Tip: long-press the light-blue pin on the edge and drag it.</string>
+    <string name="next">Next</string>
+    <string name="unit_m">%1$d m</string>
+    <string name="unit_km">%1$.1f km</string>
+    <string name="across">%1$s across</string>
+
+    <string name="setup_location_title">Allow location</string>
+    <string name="setup_location_detail">So the map can show where you are.</string>
+    <string name="setup_precise_title">Turn on Precise location</string>
+    <string name="setup_precise_detail">Reminders can\'t work with approximate location.</string>
+    <string name="setup_always_title">Allow location all the time</string>
+    <string name="setup_always_detail">So reminders work when the app is closed.</string>
+    <string name="setup_notif_title">Turn on notifications</string>
+    <string name="setup_notif_detail">Otherwise reminders can\'t appear.</string>
+    <string name="setup_loud_title">Make reminders pop up</string>
+    <string name="setup_loud_detail">They\'re set to quiet. Turn on sound and pop-up.</string>
+    <string name="setup_battery_title">Allow background use</string>
+    <string name="setup_battery_detail">Set battery to \"Unrestricted\" so Android doesn\'t stop reminders.</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_fix">Fix</string>
+    <string name="action_open">Open</string>
+
+    <string name="status_starting">Starting…</string>
+    <plurals name="status_watching">
+        <item quantity="one">Watching %d place</item>
+        <item quantity="other">Watching %d places</item>
+    </plurals>
+    <string name="status_none_on">No reminders switched on</string>
+    <string name="status_need_precise">Not watching: location must be Precise</string>
+    <string name="status_need_always">Not watching: location must be \"Allow all the time\"</string>
+    <string name="status_location_off">Not watching: turn on Location and Google Location Accuracy</string>
+    <string name="status_error">Not watching: %1$s</string>
+
+    <string name="new_reminder">New reminder</string>
+    <string name="edit_reminder">Edit reminder</string>
+    <string name="favorites">Favourites</string>
+    <string name="favorites_hint">Tap one to fill in the reminder. Use the star to save the text you typed.</string>
+    <string name="add_favorite">Save as favourite</string>
+    <string name="remove_favorite">Remove from favourites</string>
+    <string name="what_remind">What should I remind you?</string>
+    <string name="note_optional">Note (optional)</string>
+    <string name="area">Area</string>
+    <string name="when_title">When</string>
+    <string name="only_hours">Only between certain hours</string>
+    <string name="from_time">From %1$s</string>
+    <string name="to_time">To %1$s</string>
+    <string name="only_day">Only on a specific day</string>
+    <string name="only_once">Remind me only once</string>
+    <string name="when_explainer">You\'ll be reminded when you enter the area and these rules match. In a car, a few seconds before you arrive.</string>
+    <string name="status">Status</string>
+    <string name="reminder_on">Reminder is on</string>
+    <string name="save">Save</string>
+    <string name="delete_reminder">Delete reminder</string>
+
+    <string name="your_places">Your places</string>
+    <string name="no_reminders">No reminders yet</string>
+    <string name="no_reminders_hint">Tap a place on the map to add one.</string>
+    <string name="too_many">Android can watch %1$d places at once; extra ones are ignored.</string>
+    <string name="test">Test</string>
+    <string name="sound_settings">Sound &amp; pop-up settings</string>
+    <string name="status_explainer">Near a place, Fakarni follows your GPS closely; in a car it alerts you a few seconds before you arrive.</string>
+    <string name="recent_activity">Recent activity</string>
+    <string name="nothing_yet">Nothing yet.</string>
+    <string name="every_time">every time</string>
+
+    <string name="channel_reminders">Place reminders</string>
+    <string name="channel_reminders_desc">Pops up with sound and vibration when you arrive at a place</string>
+    <string name="you_arrived">You\'ve arrived.</string>
+    <string name="you">You</string>
+    <string name="mark_as_read">Mark as read</string>
+    <string name="reply">Reply</string>
+    <string name="test_title">Test reminder</string>
+    <string name="test_note">Notifications work on this phone.</string>
+    <string name="channel_nearby">Nearby tracking</string>
+    <string name="channel_nearby_desc">Shown while Fakarni follows your location near one of your places</string>
+    <string name="nearby_title">Near one of your places</string>
+    <string name="nearby_text">Fakarni is watching so it can remind you on time.</string>
+</resources>

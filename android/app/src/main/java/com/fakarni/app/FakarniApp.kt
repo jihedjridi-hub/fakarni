@@ -16,11 +16,14 @@ class FakarniApp : Application() {
         private set
     lateinit var liveWatcher: LiveLocationWatcher
         private set
+    lateinit var favorites: com.fakarni.app.data.FavoritesStore
+        private set
 
     override fun onCreate() {
         super.onCreate()
         com.fakarni.app.data.EventLog.init(this)
         store = ReminderStore(this)
+        favorites = com.fakarni.app.data.FavoritesStore(this)
         geofences = GeofenceManager(this)
         trigger = ReminderTrigger(this, store, geofences)
         liveWatcher = LiveLocationWatcher(this, store, trigger)

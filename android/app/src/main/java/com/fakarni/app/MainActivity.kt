@@ -1,13 +1,13 @@
 package com.fakarni.app
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.fakarni.app.ui.MapScreen
 import com.fakarni.app.ui.theme.FakarniTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     private val app get() = application as FakarniApp
 
     override fun onCreate(savedInstanceState: Bundle?) {

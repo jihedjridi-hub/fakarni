@@ -16,6 +16,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.fakarni.app.data.*
+import com.fakarni.app.R
+import androidx.compose.ui.res.stringResource
 import com.fakarni.app.geo.GeofenceManager
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -24,7 +26,7 @@ import java.time.format.FormatStyle
 @Composable
 fun ReminderList(
     reminders: List<Reminder>,
-    status: String,
+    status: com.fakarni.app.geo.WatchStatus,
     onTestNotification: () -> Unit,
     onDismiss: () -> Unit,
     onSelect: (Reminder) -> Unit,
@@ -37,7 +39,7 @@ fun ReminderList(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
-                Text("Your places", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                Text(stringResource(R.string.your_places), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 4.dp))
             }
             item { StatusCard(status, onTestNotification) }
@@ -45,14 +47,14 @@ fun ReminderList(
                 Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Filled.AddLocationAlt, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.height(8.dp))
-                    Text("No reminders yet", style = MaterialTheme.typography.titleMedium)
-                    Text("Tap a place on the map to add one.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.no_reminders), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.no_reminders_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             items(reminders, key = { it.id }) { r -> ReminderCard(r, { onSelect(r) }, { onToggle(r, it) }) }
             item { ActivityLog() }
             if (reminders.count { it.enabled } > GeofenceManager.MAX_REMINDERS) item {
-                Text("Android can watch ${GeofenceManager.MAX_REMINDERS} places at once; extra ones are ignored.",
+                Text(stringResource(R.string.too_many, GeofenceManager.MAX_REMINDERS),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
         }
@@ -60,9 +62,9 @@ fun ReminderList(
 }
 
 @Composable
-private fun StatusCard(status: String, onTest: () -> Unit) {
-    val ok = status.startsWith("Watching")
-    val bad = status.startsWith("Not watching")
+private fun StatusCard(status: com.fakarni.app.geo.WatchStatus, onTest: () -> Unit) {
+    val ok = status.ok
+    val bad = status.bad
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = when { ok -> MaterialTheme.colorScheme.primaryContainer; bad -> MaterialTheme.colorScheme.errorContainer
@@ -72,14 +74,14 @@ private fun StatusCard(status: String, onTest: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (ok) Icons.Filled.CheckCircle else if (bad) Icons.Filled.ErrorOutline else Icons.Filled.Info, null)
                 Spacer(Modifier.width(10.dp))
-                Text(status, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                TextButton(onClick = onTest) { Text("Test") }
+                Text(statusText(status), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                TextButton(onClick = onTest) { Text(stringResource(R.string.test)) }
             }
             val ctx = androidx.compose.ui.platform.LocalContext.current
             TextButton(onClick = { com.fakarni.app.geo.Notifications.openChannelSettings(ctx) }, contentPadding = PaddingValues(0.dp)) {
-                Text("Sound & pop-up settings")
+                Text(stringResource(R.string.sound_settings))
             }
-            Text("Near a place, Fakarni follows your GPS closely; in a car it alerts you a few seconds before you arrive.",
+            Text(stringResource(R.string.status_explainer),
                 style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -107,13 +109,14 @@ private fun ReminderCard(r: Reminder, onClick: () -> Unit, onToggle: (Boolean) -
     }
 }
 
+@Composable
 private fun subtitle(r: Reminder): String {
-    val parts = mutableListOf("${formatMeters(r.diameter)} across")
+    val parts = mutableListOf(acrossText(r.diameter))
     val t = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
     if (r.fromMinutes != null && r.toMinutes != null)
         parts += "${minutesToTime(r.fromMinutes).format(t)}–${minutesToTime(r.toMinutes).format(t)}"
     r.onlyOnEpochDay?.let { parts += epochDayToDate(it).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }
-    if (!r.fireOnce) parts += "every time"
+    if (!r.fireOnce) parts += stringResource(R.string.every_time)
     return parts.joinToString(" · ")
 }
 
@@ -126,12 +129,12 @@ private fun ActivityLog() {
             Row(Modifier.fillMaxWidth().clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.History, null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(10.dp))
-                Text("Recent activity", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.recent_activity), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                 Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null)
             }
             if (open) {
                 Spacer(Modifier.height(8.dp))
-                if (lines.isEmpty()) Text("Nothing yet.", style = MaterialTheme.typography.bodySmall)
+                if (lines.isEmpty()) Text(stringResource(R.string.nothing_yet), style = MaterialTheme.typography.bodySmall)
                 lines.take(20).forEach {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
