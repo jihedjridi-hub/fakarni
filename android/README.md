@@ -43,3 +43,13 @@ and paste your key, then press ▶︎ with your phone plugged in (USB debugging 
 - Map starts on Tunis until GPS finds you.
 - "Remind me only once" is on by default.
 - The APK is signed with a test key: fine for installing yourself, not for Google Play.
+
+## Android Auto
+Reminders arrive in the car like a text message: chime, a card on the car screen, and Google Assistant
+can read them aloud. "Mark as read" dismisses; replying "snooze" or "later" re-arms it for the next visit.
+
+Because the app isn't from Google Play, Android Auto hides its notifications until you allow unknown sources:
+1. Phone Settings → search "Android Auto" → open it.
+2. Scroll to the bottom and tap **Version** about 10 times, then confirm to enable developer mode.
+3. Menu (⋮) → **Developer settings** → turn on **Unknown sources**.
+4. Back in Android Auto settings → **Notifications**: make sure message notifications are on.
