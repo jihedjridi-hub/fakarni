@@ -9,6 +9,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.Person
+import androidx.core.app.RemoteInput
+import androidx.core.graphics.drawable.IconCompat
 import androidx.core.content.ContextCompat
 import com.fakarni.app.MainActivity
 import com.fakarni.app.R
@@ -62,21 +65,49 @@ object Notifications {
             context, 0, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val text = r.note.ifBlank { "You've arrived." }
+        val notifId = r.id.hashCode()
+
+        // Message style: this is what Android Auto needs to chime in the car, show a card
+        // on the car screen and let Google Assistant read the reminder aloud.
+        val me = Person.Builder().setName("You").build()
+        val sender = Person.Builder().setName(r.title).setKey("fakarni:${r.id}")
+            .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher)).build()
+        val style = NotificationCompat.MessagingStyle(me)
+            .setConversationTitle("Fakarni")
+            .addMessage(text, System.currentTimeMillis(), sender)
+
+        val markRead = NotificationCompat.Action.Builder(
+            R.drawable.ic_notification, "Mark as read",
+            ReminderActionReceiver.pending(context, ReminderActionReceiver.MARK_READ, r.id, notifId, mutable = false),
+        ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
+            .setShowsUserInterface(false).build()
+
+        val reply = NotificationCompat.Action.Builder(
+            R.drawable.ic_notification, "Reply",
+            ReminderActionReceiver.pending(context, ReminderActionReceiver.REPLY, r.id, notifId, mutable = true),
+        ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
+            .setShowsUserInterface(false)
+            .addRemoteInput(RemoteInput.Builder(ReminderActionReceiver.KEY_REPLY).setLabel("Reply").build())
+            .build()
+
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(r.title)
-            .setContentText(r.note.ifBlank { "You've arrived." })
-            .setStyle(NotificationCompat.BigTextStyle().bigText(r.note.ifBlank { "You've arrived." }))
+            .setContentText(text)
+            .setStyle(style)
             .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setVibrate(VIBRATION)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setColor(0xFFFF6B4A.toInt())
             .setContentIntent(open)
             .setAutoCancel(true)
+            .addAction(markRead)
+            .addAction(reply)
             .build()
-        NotificationManagerCompat.from(context).notify(r.id.hashCode(), n)
+        NotificationManagerCompat.from(context).notify(notifId, n)
         if (!isLoud(context)) com.fakarni.app.data.EventLog.add("Reminders are set to quiet in phone settings")
     }
 

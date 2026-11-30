@@ -24,6 +24,10 @@
         android:allowBackup="true">
 
         <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
+        <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />
 
@@ -40,6 +44,7 @@
         </activity>
 
         <receiver android:name=".geo.GeofenceReceiver" android:exported="false" />
+        <receiver android:name=".geo.ReminderActionReceiver" android:exported="false" />
         <service
             android:name=".geo.ApproachService"
             android:exported="false"
