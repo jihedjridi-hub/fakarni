@@ -88,7 +88,7 @@ class GeofenceManager(private val context: Context) {
             _status.value = "Not watching: location must be \"Allow all the time\""
             finished(); return
         }
-        val active = reminders.filter { it.enabled }.take(MAX)
+        val active = reminders.filter { it.enabled }.take(MAX_REMINDERS)
         client.removeGeofences(pendingIntent).addOnCompleteListener {
             if (active.isEmpty()) {
                 _status.value = "No reminders switched on"
@@ -96,14 +96,14 @@ class GeofenceManager(private val context: Context) {
             }
             val request = GeofencingRequest.Builder()
                 .setInitialTrigger(0) // don't fire just because you're already inside
-                .addGeofences(active.map { r ->
-                    Geofence.Builder()
-                        .setRequestId(r.id)
-                        .setCircularRegion(r.lat, r.lng, r.radius.toFloat())
-                        .setExpirationDuration(Geofence.NEVER_EXPIRE)
-                        .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
-                        .setNotificationResponsiveness(0) // as fast as Android allows
-                        .build()
+                .addGeofences(active.flatMap { r ->
+                    listOf(
+                        // The circle itself: fallback trigger if close tracking can't run.
+                        fence(r.id, r.lat, r.lng, r.radius),
+                        // A wider "approach" ring: wakes close tracking (ApproachService)
+                        // so we can notify on time even in a car.
+                        fence(APPROACH_PREFIX + r.id, r.lat, r.lng, r.radius + APPROACH_METERS),
+                    )
                 })
                 .build()
             client.addGeofences(request, pendingIntent)
@@ -129,5 +129,18 @@ class GeofenceManager(private val context: Context) {
         }
     }
 
-    companion object { const val MAX = 100 }
+    private fun fence(id: String, lat: Double, lng: Double, radius: Double) = Geofence.Builder()
+        .setRequestId(id)
+        .setCircularRegion(lat, lng, radius.toFloat())
+        .setExpirationDuration(Geofence.NEVER_EXPIRE)
+        .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
+        .setNotificationResponsiveness(0) // as fast as Android allows
+        .build()
+
+    companion object {
+        /** Android allows 100 geofences per app; each reminder uses 2. */
+        const val MAX_REMINDERS = 50
+        const val APPROACH_METERS = 1500.0
+        const val APPROACH_PREFIX = "approach:"
+    }
 }

@@ -1,51 +1,73 @@
 package com.fakarni.app.ui
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fakarni.app.FakarniApp
 import com.fakarni.app.data.Reminder
 import com.fakarni.app.data.ReminderStore
 import com.fakarni.app.data.formatMeters
 import com.fakarni.app.geo.GeofenceManager
+import com.fakarni.app.geo.Notifications
+import com.fakarni.app.ui.theme.Brand
+import com.fakarni.app.ui.theme.Coral
 import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.*
-import androidx.compose.ui.platform.LocalContext
-import com.google.android.gms.maps.CameraUpdateFactory
 import kotlinx.coroutines.launch
 import kotlin.math.*
 
-private const val MIN_RADIUS = 50.0
-private const val MAX_RADIUS = 2000.0
+const val MIN_RADIUS = 50.0
+const val MAX_RADIUS = 2000.0
+
+/** Quick sizes, by diameter, as people describe them. */
+val SIZE_PRESETS = listOf(100.0 to "100 m", 300.0 to "300 m", 1000.0 to "1 km", 3000.0 to "3 km")
 
 @SuppressLint("MissingPermission")
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val app = context.applicationContext as FakarniApp
     val reminders by store.reminders.collectAsStateWithLifecycle()
-    val app = context.applicationContext as com.fakarni.app.FakarniApp
+    val watchStatus by geofences.status.collectAsStateWithLifecycle()
+
     val perms = rememberPermissionState(geofences) {
         geofences.sync(store.all())
         if (geofences.hasForegroundLocation()) app.liveWatcher.start()
     }
-    val watchStatus by geofences.status.collectAsStateWithLifecycle()
     var batteryOk by remember { mutableStateOf(geofences.isBatteryUnrestricted()) }
     var notificationsOk by remember { mutableStateOf(geofences.hasNotifications()) }
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+    LifecycleResumeEffect(Unit) {
         batteryOk = geofences.isBatteryUnrestricted()
         notificationsOk = geofences.hasNotifications()
         onPauseOrDispose { }
@@ -60,8 +82,7 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
         position = CameraPosition.fromLatLngZoom(LatLng(36.8065, 10.1815), 13f) // GUESS: Tunis until GPS
     }
 
-    // Jump to the user's position once, when location is allowed.
-    // Uses a fresh fix (lastLocation is often empty right after install or a restart).
+    // Jump to the user's position once location is allowed (fresh fix, lastLocation can be empty).
     LaunchedEffect(perms.anyLocation) {
         if (perms.anyLocation) {
             val client = LocationServices.getFusedLocationProviderClient(context)
@@ -69,20 +90,18 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
                 if (loc != null) camera.position = CameraPosition.fromLatLngZoom(LatLng(loc.latitude, loc.longitude), 15f)
             }
             client.lastLocation.addOnSuccessListener(center)
-            client.getCurrentLocation(com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY, null)
-                .addOnSuccessListener(center)
+            client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null).addOnSuccessListener(center)
         }
     }
 
-    // The white handle on the circle's edge. Long-press it, then drag to resize.
+    // The handle on the circle's edge. Long-press it, then drag to resize.
     val handle = rememberMarkerState()
     LaunchedEffect(draftCenter, draftRadius) {
         val c = draftCenter ?: return@LaunchedEffect
         if (!handle.isDragging) handle.position = offsetEast(c, draftRadius)
     }
-    // While dragging: the handle sets the radius. When the drag ends: snap it back onto the edge.
-    // (Never write the handle's position in reaction to its own position: the map reports it
-    // back slightly rounded, which made an endless update loop that froze the app.)
+    // Never write the handle's position in reaction to its own position: the map reports it
+    // back slightly rounded, which made an endless update loop that froze the app.
     LaunchedEffect(handle.position) {
         val c = draftCenter ?: return@LaunchedEffect
         if (handle.isDragging) draftRadius = distance(c, handle.position).coerceIn(MIN_RADIUS, MAX_RADIUS)
@@ -94,10 +113,23 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
 
     val onPlace: (LatLng) -> Unit = { tapped ->
         draftCenter = tapped
-        // Zoom in on the chosen place so the circle is easy to see and adjust.
-        scope.launch {
+        scope.launch {   // zoom in so the circle is easy to see and adjust
             camera.animate(CameraUpdateFactory.newLatLngZoom(tapped, max(camera.position.zoom, 16f)), 600)
         }
+    }
+    val addHere: () -> Unit = {
+        LocationServices.getFusedLocationProviderClient(context)
+            .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
+            .addOnSuccessListener { loc -> if (loc != null) onPlace(LatLng(loc.latitude, loc.longitude)) }
+    }
+
+    // Setup steps still missing, in the order Android asks for them.
+    val setupSteps = buildList {
+        if (!perms.anyLocation) add(SetupStep(Icons.Filled.LocationOff, "Allow location", "So the map can show where you are.", "Allow", perms.requestForeground))
+        else if (!perms.foreground) add(SetupStep(Icons.Filled.GpsNotFixed, "Turn on Precise location", "Reminders can't work with approximate location.", "Fix", perms.requestForeground))
+        else if (!perms.background) add(SetupStep(Icons.Filled.LocationOn, "Allow location all the time", "So reminders work when the app is closed.", "Open", perms.requestBackground))
+        if (!notificationsOk) add(SetupStep(Icons.Filled.NotificationsOff, "Turn on notifications", "Otherwise reminders can't appear.", "Open") { openAppSettings(context) })
+        if (!batteryOk) add(SetupStep(Icons.Filled.BatteryAlert, "Allow background use", "Set battery to \"Unrestricted\" so Android doesn't stop reminders.", "Open") { requestBatteryUnrestricted(context) })
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -105,81 +137,83 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = camera,
             properties = MapProperties(isMyLocationEnabled = perms.anyLocation),
-            uiSettings = MapUiSettings(myLocationButtonEnabled = perms.anyLocation, zoomControlsEnabled = false),
-            // Tapping your own blue dot should also place a circle (the map treats it separately).
+            uiSettings = MapUiSettings(myLocationButtonEnabled = false, zoomControlsEnabled = false, mapToolbarEnabled = false),
+            contentPadding = WindowInsets.systemBars.asPaddingValues(),
             onMyLocationClick = { loc -> onPlace(LatLng(loc.latitude, loc.longitude)) },
-            onMapClick = { tapped -> onPlace(tapped) },
-            onMapLongClick = { tapped -> onPlace(tapped) },
+            onMapClick = { onPlace(it) },
+            onMapLongClick = { onPlace(it) },
         ) {
             reminders.forEach { r ->
-                val color = if (r.enabled) Color(0xFFFF9500) else Color.Gray
+                val color = if (r.enabled) Coral else Color(0xFF9AA1AE)
                 Circle(
-                    center = LatLng(r.lat, r.lng),
-                    radius = r.radius,
-                    fillColor = color.copy(alpha = 0.18f),
-                    strokeColor = color,
-                    strokeWidth = 4f,
-                    clickable = true,
-                    onClick = { editing = r },
+                    center = LatLng(r.lat, r.lng), radius = r.radius,
+                    fillColor = color.copy(alpha = 0.20f), strokeColor = color, strokeWidth = 5f,
+                    clickable = true, onClick = { editing = r },
+                )
+                Marker(
+                    state = MarkerState(LatLng(r.lat, r.lng)), title = r.title,
+                    icon = BitmapDescriptorFactory.defaultMarker(if (r.enabled) 14f else 220f),
+                    onClick = { editing = r; true },
                 )
             }
             draftCenter?.let { c ->
                 Circle(center = c, radius = draftRadius,
-                    fillColor = Color(0x333478F6), strokeColor = Color(0xFF3478F6), strokeWidth = 5f)
-                Marker(state = MarkerState(c),
-                    icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE))
+                    fillColor = Brand.copy(alpha = 0.18f), strokeColor = Brand, strokeWidth = 6f)
+                Marker(state = MarkerState(c), icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE))
                 Marker(state = handle, draggable = true, anchor = androidx.compose.ui.geometry.Offset(0.5f, 0.5f),
-                    icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_CYAN),
-                    zIndex = 10f)
+                    icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_CYAN), zIndex = 10f)
             }
         }
 
-        // Reminder list button
-        FilledTonalButton(
-            onClick = { showList = true },
-            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp),
-        ) {
-            Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Reminders")
-            Spacer(Modifier.width(6.dp)); Text("${reminders.size}")
-        }
-
+        // ---- Top: app bar + setup guide ----
         Column(
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (!perms.anyLocation) {
-                Banner("Allow location so the map can show where you are.", "Allow", perms.requestForeground)
-            } else if (!perms.foreground) {
-                // Android 12+ lets people pick "Approximate"; reminders need "Precise".
-                Banner("Turn on \"Precise\" location. Reminders can't work with approximate location.", "Fix") {
-                    perms.requestForeground()
-                }
-            } else if (!perms.background) {
-                Banner("Choose \"Allow all the time\" so reminders work when the app is closed.", "Open", perms.requestBackground)
-            } else if (!notificationsOk) {
-                Banner("Notifications are off, so reminders can't appear.", "Open") { openAppSettings(context) }
-            } else if (!batteryOk) {
-                Banner("Let Fakarni run in the background: set battery to \"Unrestricted\".", "Open") {
-                    requestBatteryUnrestricted(context)
-                }
+            TopBar(
+                count = reminders.size,
+                status = watchStatus,
+                onList = { showList = true },
+            )
+            AnimatedVisibility(setupSteps.isNotEmpty() && draftCenter == null, enter = fadeIn(), exit = fadeOut()) {
+                setupSteps.firstOrNull()?.let { SetupCard(it, remaining = setupSteps.size) }
             }
-            if (draftCenter != null) {
+        }
+
+        // ---- Bottom: hint + actions, or the circle-size panel ----
+        Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp)) {
+            AnimatedVisibility(
+                visible = draftCenter != null,
+                enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut(),
+            ) {
                 DraftPanel(
                     radius = draftRadius,
                     onRadius = { draftRadius = it },
                     onCancel = { draftCenter = null },
                     onNext = {
-                        val c = draftCenter!!
+                        val c = draftCenter ?: return@DraftPanel
                         editing = Reminder(lat = c.latitude, lng = c.longitude, radius = draftRadius)
                     },
                 )
-            } else {
-                Text(
-                    "Tap the map to choose a place",
-                    Modifier.align(Alignment.CenterHorizontally)
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), RoundedCornerShape(50))
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                )
+            }
+            if (draftCenter == null) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f), shadowElevation = 3.dp) {
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.TouchApp, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Tap the map to add a place", style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if (perms.anyLocation) {
+                        ExtendedFloatingActionButton(
+                            onClick = addHere,
+                            icon = { Icon(Icons.Filled.MyLocation, null) },
+                            text = { Text("Add here") },
+                        )
+                    }
+                }
             }
         }
     }
@@ -200,7 +234,7 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
         ReminderList(
             reminders = reminders,
             status = watchStatus,
-            onTestNotification = { com.fakarni.app.geo.Notifications.showTest(context) },
+            onTestNotification = { Notifications.showTest(context) },
             onDismiss = { showList = false },
             onSelect = { r ->
                 showList = false
@@ -213,34 +247,105 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
 }
 
 @Composable
-private fun DraftPanel(radius: Double, onRadius: (Double) -> Unit, onCancel: () -> Unit, onNext: () -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), tonalElevation = 3.dp, shadowElevation = 6.dp) {
-        Column(Modifier.padding(16.dp).fillMaxWidth()) {
-            Row {
-                Text("Circle size", Modifier.weight(1f))
-                Text("${formatMeters(radius * 2)} across", color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun TopBar(count: Int, status: String, onList: () -> Unit) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 4.dp) {
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Place, null, tint = MaterialTheme.colorScheme.primary)
             }
-            // The slider is the precise way; dragging the handle on the map is the quick way.
-            Slider(value = radius.toFloat(), onValueChange = { onRadius(it.toDouble()) },
-                valueRange = MIN_RADIUS.toFloat()..MAX_RADIUS.toFloat())
-            if (radius < 100) Text("Very small circles may trigger late or not at all.",
-                color = Color(0xFFE67E00), style = MaterialTheme.typography.bodySmall)
-            Text("Tip: long-press the light-blue pin on the edge and drag it.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = onCancel) { Text("Cancel") }
-                Button(onClick = onNext) { Text("Next") }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Fakarni", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                StatusLine(status)
+            }
+            IconButton(onClick = onList) {
+                BadgedBox(badge = { if (count > 0) Badge { Text("$count") } }) {
+                    Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Reminders")
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Banner(text: String, action: String, onClick: () -> Unit) {
-    Surface(color = Color(0xFFFFE08A), shape = RoundedCornerShape(12.dp)) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Color.Black)
-            TextButton(onClick = onClick) { Text(action) }
+fun StatusLine(status: String) {
+    val ok = status.startsWith("Watching")
+    val bad = status.startsWith("Not watching")
+    val color = when {
+        ok -> Color(0xFF1E9E5A)
+        bad -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(6.dp))
+        Text(status, style = MaterialTheme.typography.bodySmall, color = color, maxLines = 2)
+    }
+}
+
+class SetupStep(val icon: ImageVector, val title: String, val detail: String, val action: String, val onClick: () -> Unit)
+
+@Composable
+private fun SetupCard(step: SetupStep, remaining: Int) {
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.tertiaryContainer, shadowElevation = 2.dp) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(step.icon, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (remaining > 1) "${step.title}  ·  $remaining steps left" else step.title,
+                    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+                Text(step.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
+            }
+            Spacer(Modifier.width(8.dp))
+            FilledTonalButton(onClick = step.onClick) { Text(step.action) }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DraftPanel(radius: Double, onRadius: (Double) -> Unit, onCancel: () -> Unit, onNext: () -> Unit) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("How big is the area?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("${formatMeters(radius * 2)} across", style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                }
+                IconButton(onClick = onCancel) { Icon(Icons.Filled.Close, contentDescription = "Cancel") }
+            }
+            Spacer(Modifier.height(8.dp))
+            SizeChips(radius, onRadius)
+            Slider(value = radius.toFloat(), onValueChange = { onRadius(it.toDouble()) },
+                valueRange = MIN_RADIUS.toFloat()..MAX_RADIUS.toFloat())
+            Text(
+                if (radius < 100) "Small areas can be missed by GPS. 200 m or more is safer."
+                else "Tip: long-press the light-blue pin on the edge and drag it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (radius < 100) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onNext, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Text("Next")
+                Spacer(Modifier.width(6.dp))
+                Icon(Icons.Filled.ArrowForward, null, Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SizeChips(radius: Double, onRadius: (Double) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SIZE_PRESETS.forEach { (diameter, label) ->
+            val r = (diameter / 2).coerceIn(MIN_RADIUS, MAX_RADIUS)
+            FilterChip(selected = abs(radius - r) < 1, onClick = { onRadius(r) }, label = { Text(label) })
         }
     }
 }
@@ -260,18 +365,16 @@ private fun offsetEast(c: LatLng, meters: Double): LatLng {
     return LatLng(c.latitude, c.longitude + dLng)
 }
 
-private fun openAppSettings(context: android.content.Context) {
+private fun openAppSettings(context: Context) {
     context.startActivity(
-        android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            android.net.Uri.fromParts("package", context.packageName, null))
-            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     )
 }
 
 @SuppressLint("BatteryLife")
-private fun requestBatteryUnrestricted(context: android.content.Context) {
-    val direct = android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-        android.net.Uri.parse("package:${context.packageName}"))
-        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+private fun requestBatteryUnrestricted(context: Context) {
+    val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { context.startActivity(direct) }.onFailure { openAppSettings(context) }
 }

@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Android forgets geofences after a restart; we add them back. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Close GPS tracking near your places (see ApproachService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- Lets the app ask to be excluded from battery saving, which can block reminders. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
@@ -37,6 +40,10 @@
         </activity>
 
         <receiver android:name=".geo.GeofenceReceiver" android:exported="false" />
+        <service
+            android:name=".geo.ApproachService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
         <receiver android:name=".geo.BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

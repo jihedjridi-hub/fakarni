@@ -25,14 +25,27 @@ class LiveLocationWatcher(
     private val client = LocationServices.getFusedLocationProviderClient(context)
     private var inside: Set<String>? = null   // null = first fix not seen yet
 
+    private var last: Location? = null
+
     private val callback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
             val loc = result.lastLocation ?: return
-            val nowInside = store.all().filter { it.enabled && distance(loc, it.lat, it.lng) <= it.radius }
-                .map { it.id }.toSet()
+            val prev = last; last = loc
+            val dt = prev?.let { (loc.time - it.time) / 1000.0 } ?: 0.0
+            val speed = when {
+                loc.hasSpeed() -> loc.speed.toDouble()
+                prev != null && dt > 0 -> MotionPredictor.distanceMeters(prev.latitude, prev.longitude, loc.latitude, loc.longitude) / dt
+                else -> 0.0
+            }
+            val bearing = when {
+                loc.hasBearing() && speed > 1 -> loc.bearing.toDouble()
+                prev != null && speed > 1 -> MotionPredictor.bearing(prev.latitude, prev.longitude, loc.latitude, loc.longitude)
+                else -> null
+            }
+            val fix = MotionPredictor.Fix(loc.latitude, loc.longitude, speed, bearing, loc.accuracy.toDouble())
+            val nowInside = MotionPredictor.circlesAhead(fix, store.all().filter { it.enabled }).toSet()
             val before = inside
             inside = nowInside
-            android.util.Log.i("Fakarni", "Live fix ${loc.latitude},${loc.longitude} inside=${nowInside.size} before=${before?.size}")
             if (before == null) return               // don't fire for circles you're already in
             val entered = nowInside - before
             if (entered.isNotEmpty()) trigger.onEntered(entered.toList())
@@ -41,9 +54,9 @@ class LiveLocationWatcher(
 
     @SuppressLint("MissingPermission")
     fun start() {
-        inside = null
-        val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 5_000)
-            .setMinUpdateIntervalMillis(2_000).build()
+        inside = null; last = null
+        val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2_000)
+            .setMinUpdateIntervalMillis(1_000).build()
         runCatching { client.requestLocationUpdates(req, callback, Looper.getMainLooper()) }
             .onFailure { android.util.Log.w("Fakarni", "Live location failed", it) }
         android.util.Log.i("Fakarni", "Live watcher started")
@@ -51,9 +64,4 @@ class LiveLocationWatcher(
 
     fun stop() { client.removeLocationUpdates(callback) }
 
-    private fun distance(loc: Location, lat: Double, lng: Double): Float {
-        val out = FloatArray(1)
-        Location.distanceBetween(loc.latitude, loc.longitude, lat, lng, out)
-        return out[0]
-    }
 }

@@ -15,7 +15,11 @@ class GeofenceReceiver : BroadcastReceiver() {
         if (event.hasError()) { Log.w("Fakarni", "Geofence error ${event.errorCode}"); return }
         if (event.geofenceTransition != Geofence.GEOFENCE_TRANSITION_ENTER) return
         val app = context.applicationContext as FakarniApp
-        app.trigger.onEntered(event.triggeringGeofences.orEmpty().map { it.requestId })
+        val ids = event.triggeringGeofences.orEmpty().map { it.requestId }
+        // Getting close to a circle: start following GPS closely so we can notify on time.
+        if (ids.any { it.startsWith(GeofenceManager.APPROACH_PREFIX) }) ApproachService.start(context)
+        // Actually inside a circle (fallback if close tracking couldn't run).
+        app.trigger.onEntered(ids.filterNot { it.startsWith(GeofenceManager.APPROACH_PREFIX) })
     }
 }
 
