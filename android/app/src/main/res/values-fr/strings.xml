@@ -7,14 +7,14 @@
     <string name="language_system">Langue du téléphone</string>
     <string name="add_here">Ajouter ici</string>
     <string name="hint_tap_map">Touchez la carte pour ajouter un lieu</string>
-    <string name="steps_left">%1$s  ·  encore %2$d étapes</string>
+    <string name="steps_left">%1$s  ·  encore %2$s étapes</string>
     <string name="how_big">Quelle taille pour la zone ?</string>
     <string name="cancel">Annuler</string>
     <string name="small_area_warning">Le GPS peut manquer les petites zones. 200 m ou plus, c\'est plus sûr.</string>
     <string name="drag_tip">Astuce : appuyez longuement sur l\'épingle bleu clair au bord et faites-la glisser.</string>
     <string name="next">Suivant</string>
-    <string name="unit_m">%1$d m</string>
-    <string name="unit_km">%1$.1f km</string>
+    <string name="unit_m">%1$s m</string>
+    <string name="unit_km">%1$s km</string>
     <string name="across">%1$s de diamètre</string>
 
     <string name="setup_location_title">Autoriser la localisation</string>
@@ -35,9 +35,9 @@
 
     <string name="status_starting">Démarrage…</string>
     <plurals name="status_watching">
-        <item quantity="one">Surveille %d lieu</item>
-        <item quantity="many">Surveille %d lieux</item>
-        <item quantity="other">Surveille %d lieux</item>
+        <item quantity="one">Surveille %s lieu</item>
+        <item quantity="many">Surveille %s lieux</item>
+        <item quantity="other">Surveille %s lieux</item>
     </plurals>
     <string name="status_none_on">Aucun rappel activé</string>
     <string name="status_need_precise">Pas de surveillance : la position doit être exacte</string>
@@ -69,7 +69,7 @@
     <string name="your_places">Vos lieux</string>
     <string name="no_reminders">Pas encore de rappel</string>
     <string name="no_reminders_hint">Touchez un lieu sur la carte pour en ajouter un.</string>
-    <string name="too_many">Android peut surveiller %1$d lieux à la fois ; les autres sont ignorés.</string>
+    <string name="too_many">Android peut surveiller %1$s lieux à la fois ; les autres sont ignorés.</string>
     <string name="test">Tester</string>
     <string name="sound_settings">Son et affichage</string>
     <string name="status_explainer">Près d\'un lieu, Fakarni suit votre GPS de près ; en voiture, il vous prévient quelques secondes avant d\'arriver.</string>

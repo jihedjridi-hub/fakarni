@@ -54,7 +54,7 @@ fun ReminderList(
             items(reminders, key = { it.id }) { r -> ReminderCard(r, { onSelect(r) }, { onToggle(r, it) }) }
             item { ActivityLog() }
             if (reminders.count { it.enabled } > GeofenceManager.MAX_REMINDERS) item {
-                Text(stringResource(R.string.too_many, GeofenceManager.MAX_REMINDERS),
+                Text(stringResource(R.string.too_many, num(GeofenceManager.MAX_REMINDERS)),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
         }
@@ -117,7 +117,7 @@ private fun subtitle(r: Reminder): String {
         parts += "${minutesToTime(r.fromMinutes).format(t)}–${minutesToTime(r.toMinutes).format(t)}"
     r.onlyOnEpochDay?.let { parts += epochDayToDate(it).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }
     if (!r.fireOnce) parts += stringResource(R.string.every_time)
-    return parts.joinToString(" · ")
+    return latinDigits(parts.joinToString(" · "))
 }
 
 @Composable

@@ -332,7 +332,7 @@ private fun SetupCard(step: SetupStep, remaining: Int) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (remaining > 1) stringResource(R.string.steps_left, step.title, remaining) else step.title,
+                    if (remaining > 1) stringResource(R.string.steps_left, step.title, num(remaining)) else step.title,
                     style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
                 Text(step.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
@@ -418,7 +418,29 @@ private fun requestBatteryUnrestricted(context: Context) {
 
 @Composable
 fun metersText(m: Double): String =
-    if (m >= 1000) stringResource(R.string.unit_km, m / 1000) else stringResource(R.string.unit_m, m.toInt())
+    if (m >= 1000) stringResource(R.string.unit_km, num(m / 1000)) else stringResource(R.string.unit_m, num(m.toInt()))
+
+/** Numbers always use Western digits (123), also in Arabic. */
+fun num(n: Int): String = n.toString()
+
+fun num(d: Double): String {
+    val tenths = Math.round(d * 10)
+    val sep = if (java.util.Locale.getDefault().language == "en") "." else ","
+    return "${tenths / 10}$sep${tenths % 10}"
+}
+
+/** Turns Eastern Arabic / Persian digits in system-formatted text (times, dates) into 0-9. */
+fun latinDigits(s: String): String = buildString(s.length) {
+    for (c in s) append(
+        when (c) {
+            in '\u0660'..'\u0669' -> '0' + (c - '\u0660')
+            in '\u06F0'..'\u06F9' -> '0' + (c - '\u06F0')
+            '\u066B' -> ','
+            '\u066C' -> '.'
+            else -> c
+        }
+    )
+}
 
 @Composable
 fun acrossText(diameter: Double): String = stringResource(R.string.across, metersText(diameter))
@@ -426,7 +448,7 @@ fun acrossText(diameter: Double): String = stringResource(R.string.across, meter
 @Composable
 fun statusText(s: WatchStatus): String = when (s.kind) {
     WatchStatus.Kind.NOT_STARTED -> stringResource(R.string.status_starting)
-    WatchStatus.Kind.WATCHING -> androidx.compose.ui.res.pluralStringResource(R.plurals.status_watching, s.count, s.count)
+    WatchStatus.Kind.WATCHING -> androidx.compose.ui.res.pluralStringResource(R.plurals.status_watching, s.count, num(s.count))
     WatchStatus.Kind.NONE_ON -> stringResource(R.string.status_none_on)
     WatchStatus.Kind.NEED_PRECISE -> stringResource(R.string.status_need_precise)
     WatchStatus.Kind.NEED_ALWAYS -> stringResource(R.string.status_need_always)
@@ -438,7 +460,7 @@ fun statusText(s: WatchStatus): String = when (s.kind) {
 fun setAppLanguage(tag: String) {
     androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
         if (tag.isEmpty()) androidx.core.os.LocaleListCompat.getEmptyLocaleList()
-        else androidx.core.os.LocaleListCompat.forLanguageTags(tag)
+        else androidx.core.os.LocaleListCompat.forLanguageTags(if (tag == "ar") "ar-u-nu-latn" else tag)
     )
 }
 

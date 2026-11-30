@@ -147,13 +147,13 @@ fun ReminderEditor(
                 OptionRow(Icons.Filled.AccessTime, stringResource(R.string.only_hours), useHours) { useHours = it }
                 if (useHours) Row(Modifier.padding(start = 40.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AssistChip(onClick = { pickTime(from) { from = it } },
-                        label = { Text(stringResource(R.string.from_time, minutesToTime(from).format(timeFmt))) })
+                        label = { Text(stringResource(R.string.from_time, latinDigits(minutesToTime(from).format(timeFmt)))) })
                     AssistChip(onClick = { pickTime(to) { to = it } },
-                        label = { Text(stringResource(R.string.to_time, minutesToTime(to).format(timeFmt))) })
+                        label = { Text(stringResource(R.string.to_time, latinDigits(minutesToTime(to).format(timeFmt)))) })
                 }
                 OptionRow(Icons.Filled.CalendarToday, stringResource(R.string.only_day), useDay) { useDay = it }
                 if (useDay) Row(Modifier.padding(start = 40.dp)) {
-                    AssistChip(onClick = ::pickDay, label = { Text(epochDayToDate(day).format(dateFmt)) })
+                    AssistChip(onClick = ::pickDay, label = { Text(latinDigits(epochDayToDate(day).format(dateFmt))) })
                 }
                 OptionRow(Icons.Filled.Repeat, stringResource(R.string.only_once), fireOnce) { fireOnce = it }
                 Text(stringResource(R.string.when_explainer),

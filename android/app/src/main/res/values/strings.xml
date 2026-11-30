@@ -7,14 +7,14 @@
     <string name="language_system">Phone language</string>
     <string name="add_here">Add here</string>
     <string name="hint_tap_map">Tap the map to add a place</string>
-    <string name="steps_left">%1$s  ·  %2$d steps left</string>
+    <string name="steps_left">%1$s  ·  %2$s steps left</string>
     <string name="how_big">How big is the area?</string>
     <string name="cancel">Cancel</string>
     <string name="small_area_warning">Small areas can be missed by GPS. 200 m or more is safer.</string>
     <string name="drag_tip">Tip: long-press the light-blue pin on the edge and drag it.</string>
     <string name="next">Next</string>
-    <string name="unit_m">%1$d m</string>
-    <string name="unit_km">%1$.1f km</string>
+    <string name="unit_m">%1$s m</string>
+    <string name="unit_km">%1$s km</string>
     <string name="across">%1$s across</string>
 
     <string name="setup_location_title">Allow location</string>
@@ -35,8 +35,8 @@
 
     <string name="status_starting">Starting…</string>
     <plurals name="status_watching">
-        <item quantity="one">Watching %d place</item>
-        <item quantity="other">Watching %d places</item>
+        <item quantity="one">Watching %s place</item>
+        <item quantity="other">Watching %s places</item>
     </plurals>
     <string name="status_none_on">No reminders switched on</string>
     <string name="status_need_precise">Not watching: location must be Precise</string>
@@ -68,7 +68,7 @@
     <string name="your_places">Your places</string>
     <string name="no_reminders">No reminders yet</string>
     <string name="no_reminders_hint">Tap a place on the map to add one.</string>
-    <string name="too_many">Android can watch %1$d places at once; extra ones are ignored.</string>
+    <string name="too_many">Android can watch %1$s places at once; extra ones are ignored.</string>
     <string name="test">Test</string>
     <string name="sound_settings">Sound &amp; pop-up settings</string>
     <string name="status_explainer">Near a place, Fakarni follows your GPS closely; in a car it alerts you a few seconds before you arrive.</string>

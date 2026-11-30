@@ -7,14 +7,14 @@
     <string name="language_system">لغة الهاتف</string>
     <string name="add_here">أضف هنا</string>
     <string name="hint_tap_map">المس الخريطة لإضافة مكان</string>
-    <string name="steps_left">%1$s  ·  بقيت %2$d خطوات</string>
+    <string name="steps_left">%1$s  ·  بقيت %2$s خطوات</string>
     <string name="how_big">ما حجم المنطقة؟</string>
     <string name="cancel">إلغاء</string>
     <string name="small_area_warning">قد لا يلتقط GPS المناطق الصغيرة. 200 م أو أكثر أفضل.</string>
     <string name="drag_tip">نصيحة: اضغط مطوّلًا على الدبوس الأزرق الفاتح عند الحافة واسحبه.</string>
     <string name="next">التالي</string>
-    <string name="unit_m">%1$d م</string>
-    <string name="unit_km">%1$.1f كم</string>
+    <string name="unit_m">%1$s م</string>
+    <string name="unit_km">%1$s كم</string>
     <string name="across">قطرها %1$s</string>
 
     <string name="setup_location_title">اسمح بالوصول إلى الموقع</string>
@@ -38,9 +38,9 @@
         <item quantity="zero">لا يراقب أي مكان</item>
         <item quantity="one">يراقب مكانًا واحدًا</item>
         <item quantity="two">يراقب مكانين</item>
-        <item quantity="few">يراقب %d أماكن</item>
-        <item quantity="many">يراقب %d مكانًا</item>
-        <item quantity="other">يراقب %d مكان</item>
+        <item quantity="few">يراقب %s أماكن</item>
+        <item quantity="many">يراقب %s مكانًا</item>
+        <item quantity="other">يراقب %s مكان</item>
     </plurals>
     <string name="status_none_on">لا توجد تذكيرات مفعّلة</string>
     <string name="status_need_precise">لا مراقبة: يجب أن يكون الموقع دقيقًا</string>
@@ -72,7 +72,7 @@
     <string name="your_places">أماكنك</string>
     <string name="no_reminders">لا توجد تذكيرات بعد</string>
     <string name="no_reminders_hint">المس مكانًا على الخريطة لإضافة تذكير.</string>
-    <string name="too_many">يمكن لأندرويد مراقبة %1$d مكانًا في وقت واحد، ويتم تجاهل الباقي.</string>
+    <string name="too_many">يمكن لأندرويد مراقبة %1$s مكانًا في وقت واحد، ويتم تجاهل الباقي.</string>
     <string name="test">تجربة</string>
     <string name="sound_settings">إعدادات الصوت والظهور</string>
     <string name="status_explainer">قرب أي مكان، يتابع فكّرني موقعك بدقة، وفي السيارة ينبّهك قبل وصولك ببضع ثوانٍ.</string>
