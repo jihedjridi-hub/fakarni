@@ -224,6 +224,7 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
             isNew = store.get(r.id) == null,
             onDismiss = { editing = null },
             onSave = {
+                app.trigger.forget(it.id)
                 store.save(it); geofences.sync(store.all())
                 editing = null; draftCenter = null
             },
@@ -241,7 +242,7 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
                 camera.position = CameraPosition.fromLatLngZoom(LatLng(r.lat, r.lng), 15f)
                 editing = r
             },
-            onToggle = { r, on -> store.save(r.copy(enabled = on)); geofences.sync(store.all()) },
+            onToggle = { r, on -> app.trigger.forget(r.id); store.save(r.copy(enabled = on)); geofences.sync(store.all()) },
         )
     }
 }

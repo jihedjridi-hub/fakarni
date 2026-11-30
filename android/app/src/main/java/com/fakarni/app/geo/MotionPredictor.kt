@@ -49,6 +49,12 @@ object MotionPredictor {
         }.map { it.id }
     }
 
+    /** Ids of circles you are clearly outside of (with a margin so GPS jitter at the edge doesn't count). */
+    fun circlesClearlyOutside(fix: Fix, reminders: List<Reminder>): List<String> =
+        reminders.filter {
+            distanceMeters(fix.lat, fix.lng, it.lat, it.lng) > it.radius + 50 + min(fix.accuracy, 50.0)
+        }.map { it.id }
+
     /** Meters east/north of (lat0,lng0) for (lat,lng). Accurate for short distances. */
     private fun toLocal(lat0: Double, lng0: Double, lat: Double, lng: Double): Pair<Double, Double> {
         val x = Math.toRadians(lng - lng0) * EARTH_R * cos(Math.toRadians(lat0))

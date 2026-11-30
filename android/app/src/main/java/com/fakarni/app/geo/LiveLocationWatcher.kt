@@ -23,7 +23,6 @@ class LiveLocationWatcher(
     private val trigger: ReminderTrigger,
 ) {
     private val client = LocationServices.getFusedLocationProviderClient(context)
-    private var inside: Set<String>? = null   // null = first fix not seen yet
 
     private var last: Location? = null
 
@@ -43,18 +42,17 @@ class LiveLocationWatcher(
                 else -> null
             }
             val fix = MotionPredictor.Fix(loc.latitude, loc.longitude, speed, bearing, loc.accuracy.toDouble())
-            val nowInside = MotionPredictor.circlesAhead(fix, store.all().filter { it.enabled }).toSet()
-            val before = inside
-            inside = nowInside
-            if (before == null) return               // don't fire for circles you're already in
-            val entered = nowInside - before
-            if (entered.isNotEmpty()) trigger.onEntered(entered.toList())
+            val enabled = store.all().filter { it.enabled }
+            val nowInside = MotionPredictor.circlesAhead(fix, enabled)
+            // Being inside counts even on the first fix: the trigger makes sure it's once per visit.
+            if (nowInside.isNotEmpty()) trigger.onInside(nowInside, "app open")
+            trigger.onLeft(MotionPredictor.circlesClearlyOutside(fix, enabled), "app open")
         }
     }
 
     @SuppressLint("MissingPermission")
     fun start() {
-        inside = null; last = null
+        last = null
         val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2_000)
             .setMinUpdateIntervalMillis(1_000).build()
         runCatching { client.requestLocationUpdates(req, callback, Looper.getMainLooper()) }

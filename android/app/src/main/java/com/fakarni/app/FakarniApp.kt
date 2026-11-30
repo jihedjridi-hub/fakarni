@@ -19,6 +19,7 @@ class FakarniApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.fakarni.app.data.EventLog.init(this)
         store = ReminderStore(this)
         geofences = GeofenceManager(this)
         trigger = ReminderTrigger(this, store, geofences)

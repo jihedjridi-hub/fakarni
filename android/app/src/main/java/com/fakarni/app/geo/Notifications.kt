@@ -25,7 +25,7 @@ object Notifications {
     fun show(context: Context, r: Reminder) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED && android.os.Build.VERSION.SDK_INT >= 33) {
-            android.util.Log.w("Fakarni", "Notification permission missing"); return
+            com.fakarni.app.data.EventLog.add("Couldn't show \"${r.title}\": notifications are off"); return
         }
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java),

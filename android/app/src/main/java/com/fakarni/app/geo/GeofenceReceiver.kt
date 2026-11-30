@@ -13,13 +13,20 @@ class GeofenceReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val event = GeofencingEvent.fromIntent(intent) ?: return
         if (event.hasError()) { Log.w("Fakarni", "Geofence error ${event.errorCode}"); return }
-        if (event.geofenceTransition != Geofence.GEOFENCE_TRANSITION_ENTER) return
         val app = context.applicationContext as FakarniApp
         val ids = event.triggeringGeofences.orEmpty().map { it.requestId }
-        // Getting close to a circle: start following GPS closely so we can notify on time.
-        if (ids.any { it.startsWith(GeofenceManager.APPROACH_PREFIX) }) ApproachService.start(context)
-        // Actually inside a circle (fallback if close tracking couldn't run).
-        app.trigger.onEntered(ids.filterNot { it.startsWith(GeofenceManager.APPROACH_PREFIX) })
+        val circles = ids.filterNot { it.startsWith(GeofenceManager.APPROACH_PREFIX) }
+        when (event.geofenceTransition) {
+            Geofence.GEOFENCE_TRANSITION_ENTER -> {
+                // Getting close to a circle: follow GPS closely so we can notify on time.
+                if (ids.any { it.startsWith(GeofenceManager.APPROACH_PREFIX) }) {
+                    com.fakarni.app.data.EventLog.add("Near a place: close tracking on")
+                    ApproachService.start(context)
+                }
+                app.trigger.onInside(circles, "Android")
+            }
+            Geofence.GEOFENCE_TRANSITION_EXIT -> app.trigger.onLeft(circles, "Android")
+        }
     }
 }
 

@@ -9,7 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +50,7 @@ fun ReminderList(
                 }
             }
             items(reminders, key = { it.id }) { r -> ReminderCard(r, { onSelect(r) }, { onToggle(r, it) }) }
+            item { ActivityLog() }
             if (reminders.count { it.enabled } > GeofenceManager.MAX_REMINDERS) item {
                 Text("Android can watch ${GeofenceManager.MAX_REMINDERS} places at once; extra ones are ignored.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -110,4 +111,27 @@ private fun subtitle(r: Reminder): String {
     r.onlyOnEpochDay?.let { parts += epochDayToDate(it).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }
     if (!r.fireOnce) parts += "every time"
     return parts.joinToString(" · ")
+}
+
+@Composable
+private fun ActivityLog() {
+    val lines by com.fakarni.app.data.EventLog.lines.collectAsState()
+    var open by remember { mutableStateOf(false) }
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+            Row(Modifier.fillMaxWidth().clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.History, null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(10.dp))
+                Text("Recent activity", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null)
+            }
+            if (open) {
+                Spacer(Modifier.height(8.dp))
+                if (lines.isEmpty()) Text("Nothing yet.", style = MaterialTheme.typography.bodySmall)
+                lines.take(20).forEach {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
 }

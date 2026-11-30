@@ -59,12 +59,13 @@ class ApproachService : Service() {
             try {
                 ServiceCompat.startForeground(this, NOTIF_ID, buildNotification(), type)
             } catch (e: Exception) {
-                Log.w("Fakarni", "Could not start close tracking", e); stopSelf(); return START_NOT_STICKY
+                com.fakarni.app.data.EventLog.add("Could not start close tracking: ${e.javaClass.simpleName}")
+                stopSelf(); return START_NOT_STICKY
             }
             val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1_000)
                 .setMinUpdateIntervalMillis(1_000).build()
             client.requestLocationUpdates(req, callback, Looper.getMainLooper())
-            Log.i("Fakarni", "Close tracking started")
+            com.fakarni.app.data.EventLog.add("Close tracking started")
         }
         return START_NOT_STICKY
     }
@@ -85,12 +86,13 @@ class ApproachService : Service() {
             else -> null
         }
         val fix = MotionPredictor.Fix(loc.latitude, loc.longitude, speed, bearing, loc.accuracy.toDouble())
-        val candidates = app.store.all().filter { it.enabled && it.isActiveNow() }
-        val hits = MotionPredictor.circlesAhead(fix, candidates)
+        val enabled = app.store.all().filter { it.enabled }
+        val hits = MotionPredictor.circlesAhead(fix, enabled)
         if (hits.isNotEmpty()) {
-            Log.i("Fakarni", "Predicted arrival at ${hits.size} circle(s), speed ${"%.1f".format(speed)} m/s")
-            app.trigger.onEntered(hits)
+            app.trigger.onInside(hits, if (speed >= MotionPredictor.WALKING_SPEED)
+                "close tracking, ${(speed * 3.6).toInt()} km/h" else "close tracking")
         }
+        app.trigger.onLeft(MotionPredictor.circlesClearlyOutside(fix, enabled), "close tracking")
 
         // Stop when no switched-on circle is near, for 2 minutes, or after 45 minutes total.
         val near = app.store.all().any {
@@ -104,7 +106,7 @@ class ApproachService : Service() {
 
     override fun onDestroy() {
         client.removeLocationUpdates(callback)
-        Log.i("Fakarni", "Close tracking stopped")
+        com.fakarni.app.data.EventLog.add("Close tracking stopped")
         super.onDestroy()
     }
 
@@ -132,7 +134,7 @@ class ApproachService : Service() {
 
         fun start(context: Context) {
             runCatching { ContextCompat.startForegroundService(context, Intent(context, ApproachService::class.java)) }
-                .onFailure { Log.w("Fakarni", "Could not start close tracking", it) }
+                .onFailure { com.fakarni.app.data.EventLog.add("Could not start close tracking: ${it.javaClass.simpleName}") }
         }
     }
 }

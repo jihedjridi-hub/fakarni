@@ -95,11 +95,12 @@ class GeofenceManager(private val context: Context) {
                 finished(); return@addOnCompleteListener
             }
             val request = GeofencingRequest.Builder()
-                .setInitialTrigger(0) // don't fire just because you're already inside
+                .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER) // already inside counts
                 .addGeofences(active.flatMap { r ->
                     listOf(
                         // The circle itself: fallback trigger if close tracking can't run.
-                        fence(r.id, r.lat, r.lng, r.radius),
+                        fence(r.id, r.lat, r.lng, r.radius,
+                            Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT),
                         // A wider "approach" ring: wakes close tracking (ApproachService)
                         // so we can notify on time even in a car.
                         fence(APPROACH_PREFIX + r.id, r.lat, r.lng, r.radius + APPROACH_METERS),
@@ -109,7 +110,7 @@ class GeofenceManager(private val context: Context) {
             client.addGeofences(request, pendingIntent)
                 .addOnSuccessListener {
                     _status.value = "Watching ${active.size} place${if (active.size == 1) "" else "s"}"
-                    Log.i("Fakarni", _status.value)
+                    com.fakarni.app.data.EventLog.add(_status.value)
                     finished()
                 }
                 .addOnFailureListener { e ->
@@ -123,17 +124,18 @@ class GeofenceManager(private val context: Context) {
                         null -> "Not watching: ${e.message}"
                         else -> "Not watching: ${GeofenceStatusCodes.getStatusCodeString(code)}"
                     }
-                    Log.w("Fakarni", _status.value)
+                    com.fakarni.app.data.EventLog.add(_status.value)
                     finished(failedWith = reminders)
                 }
         }
     }
 
-    private fun fence(id: String, lat: Double, lng: Double, radius: Double) = Geofence.Builder()
+    private fun fence(id: String, lat: Double, lng: Double, radius: Double,
+                      transitions: Int = Geofence.GEOFENCE_TRANSITION_ENTER) = Geofence.Builder()
         .setRequestId(id)
         .setCircularRegion(lat, lng, radius.toFloat())
         .setExpirationDuration(Geofence.NEVER_EXPIRE)
-        .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
+        .setTransitionTypes(transitions)
         .setNotificationResponsiveness(0) // as fast as Android allows
         .build()
 
