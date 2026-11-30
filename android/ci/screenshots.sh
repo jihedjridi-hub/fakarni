@@ -34,12 +34,23 @@ adb emu geo fix 10.1815 36.8065
 adb install -g "$APK"
 adb shell pm grant com.fakarni.app android.permission.ACCESS_BACKGROUND_LOCATION || true
 adb shell settings put system screen_off_timeout 600000
+if [ -n "${LOCALE:-}" ]; then adb shell cmd locale set-app-locales com.fakarni.app --locales "$LOCALE" || true; fi
 adb shell am start -n com.fakarni.app/.MainActivity
 shot 1-map 25
 
 read W H < <(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')
 adb shell input tap $((W/2)) $((H/2))   # map center = the phone's GPS position (Tunis)
 shot 2-circle 6
+
+if [ -n "${LOCALE:-}" ] && [ "$LOCALE" != "en" ]; then
+  # Non-English run: just show the translated screens (the steps below look for English text).
+  case "$LOCALE" in ar) NEXT="التالي"; LIST="التذكيرات";; fr) NEXT="Suivant"; LIST="Rappels";; esac
+  tap_text "$NEXT"; shot 3-editor 4
+  adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+  tap_text "$LIST"; shot 5-list 4
+  adb logcat -d -s Fakarni:V > "$OUT/fakarni-log.txt" || true
+  exit 0
+fi
 
 tap_text "Next"
 sleep 2

@@ -3,6 +3,11 @@
 name: Android screenshots
 on:
   workflow_dispatch:
+    inputs:
+      locale:
+        description: 'App language for the screenshots (en, fr, ar); empty = English'
+        required: false
+        default: ''
 permissions:
   contents: write
 jobs:
@@ -36,7 +41,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           working-directory: android
-          script: bash ci/screenshots.sh
+          script: LOCALE=${{ inputs.locale }} bash ci/screenshots.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
