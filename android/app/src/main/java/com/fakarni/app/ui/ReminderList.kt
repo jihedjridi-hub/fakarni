@@ -73,7 +73,11 @@ private fun StatusCard(status: String, onTest: () -> Unit) {
                 Icon(if (ok) Icons.Filled.CheckCircle else if (bad) Icons.Filled.ErrorOutline else Icons.Filled.Info, null)
                 Spacer(Modifier.width(10.dp))
                 Text(status, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                TextButton(onClick = onTest) { Text("Test notification") }
+                TextButton(onClick = onTest) { Text("Test") }
+            }
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            TextButton(onClick = { com.fakarni.app.geo.Notifications.openChannelSettings(ctx) }, contentPadding = PaddingValues(0.dp)) {
+                Text("Sound & pop-up settings")
             }
             Text("Near a place, Fakarni follows your GPS closely; in a car it alerts you a few seconds before you arrive.",
                 style = MaterialTheme.typography.bodySmall)

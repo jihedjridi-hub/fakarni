@@ -67,9 +67,11 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
     }
     var batteryOk by remember { mutableStateOf(geofences.isBatteryUnrestricted()) }
     var notificationsOk by remember { mutableStateOf(geofences.hasNotifications()) }
+    var loudOk by remember { mutableStateOf(Notifications.isLoud(context)) }
     LifecycleResumeEffect(Unit) {
         batteryOk = geofences.isBatteryUnrestricted()
         notificationsOk = geofences.hasNotifications()
+        loudOk = Notifications.isLoud(context)
         onPauseOrDispose { }
     }
 
@@ -129,6 +131,7 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
         else if (!perms.foreground) add(SetupStep(Icons.Filled.GpsNotFixed, "Turn on Precise location", "Reminders can't work with approximate location.", "Fix", perms.requestForeground))
         else if (!perms.background) add(SetupStep(Icons.Filled.LocationOn, "Allow location all the time", "So reminders work when the app is closed.", "Open", perms.requestBackground))
         if (!notificationsOk) add(SetupStep(Icons.Filled.NotificationsOff, "Turn on notifications", "Otherwise reminders can't appear.", "Open") { openAppSettings(context) })
+        else if (!loudOk) add(SetupStep(Icons.Filled.VolumeOff, "Make reminders pop up", "They're set to quiet. Turn on sound and pop-up.", "Open") { Notifications.openChannelSettings(context) })
         if (!batteryOk) add(SetupStep(Icons.Filled.BatteryAlert, "Allow background use", "Set battery to \"Unrestricted\" so Android doesn't stop reminders.", "Open") { requestBatteryUnrestricted(context) })
     }
 

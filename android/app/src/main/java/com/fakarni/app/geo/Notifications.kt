@@ -15,11 +15,42 @@ import com.fakarni.app.R
 import com.fakarni.app.data.Reminder
 
 object Notifications {
-    private const val CHANNEL = "reminders"
+    // A channel's sound/pop-up settings can't be changed after it's created, so a new id is
+    // used to apply the louder settings on phones that already had the old channel.
+    const val CHANNEL = "reminders_alert_v2"
+    private val VIBRATION = longArrayOf(0, 400, 200, 400, 200, 600)
 
     fun createChannel(context: Context) {
-        val channel = NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_HIGH)
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.deleteNotificationChannel("reminders")   // old, quieter channel
+        val sound = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
+        val channel = NotificationChannel(CHANNEL, "Place reminders", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Pops up with sound and vibration when you arrive at a place"
+            setSound(sound, android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            enableVibration(true)
+            vibrationPattern = VIBRATION
+            enableLights(true)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            setShowBadge(true)
+        }
+        nm.createNotificationChannel(channel)
+    }
+
+    /** False if the user (or the phone maker's defaults) made reminders quiet / not pop up. */
+    fun isLoud(context: Context): Boolean {
+        val ch = context.getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL) ?: return true
+        return ch.importance >= NotificationManager.IMPORTANCE_HIGH
+    }
+
+    /** Opens the phone's settings for this channel (sound, pop-up, lock screen). */
+    fun openChannelSettings(context: Context) {
+        val i = Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, CHANNEL)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(i) }
     }
 
     fun show(context: Context, r: Reminder) {
@@ -35,11 +66,18 @@ object Notifications {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(r.title)
             .setContentText(r.note.ifBlank { "You've arrived." })
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(r.note.ifBlank { "You've arrived." }))
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setVibrate(VIBRATION)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setColor(0xFFFF6B4A.toInt())
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(context).notify(r.id.hashCode(), n)
+        if (!isLoud(context)) com.fakarni.app.data.EventLog.add("Reminders are set to quiet in phone settings")
     }
 
     /** Shows a sample notification so you can check notifications work on this phone. */
