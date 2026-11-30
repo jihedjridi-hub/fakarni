@@ -34,9 +34,14 @@ adb emu geo fix 10.1815 36.8065
 adb install -g "$APK"
 adb shell pm grant com.fakarni.app android.permission.ACCESS_BACKGROUND_LOCATION || true
 adb shell settings put system screen_off_timeout 600000
-if [ -n "${LOCALE:-}" ]; then adb shell cmd locale set-app-locales com.fakarni.app --locales "$LOCALE" || true; fi
 adb shell am start -n com.fakarni.app/.MainActivity
-shot 1-map 25
+sleep 20
+if [ -n "${LOCALE:-}" ] && [ "$LOCALE" != "en" ]; then
+  # Use the app's own language menu, like a person would.
+  case "$LOCALE" in ar) LABEL="العربية";; fr) LABEL="Français";; esac
+  tap_text "Language"; sleep 2; tap_text "$LABEL"; sleep 8
+fi
+shot 1-map 5
 
 read W H < <(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')
 adb shell input tap $((W/2)) $((H/2))   # map center = the phone's GPS position (Tunis)
