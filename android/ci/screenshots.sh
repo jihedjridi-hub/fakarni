@@ -37,6 +37,7 @@ adb shell settings put system screen_off_timeout 600000
 if [ "${THEME:-}" = "dark" ]; then adb shell cmd uimode night yes; sleep 3; fi
 adb shell am start -n com.fakarni.app/.MainActivity
 sleep 20
+for i in 1 2 3; do dismiss_anr; sleep 2; done   # the slow emulator often shows "isn't responding" at boot
 if [ -n "${LOCALE:-}" ] && [ "$LOCALE" != "en" ]; then
   # Use the app's own language menu, like a person would.
   case "$LOCALE" in ar) LABEL="العربية";; fr) LABEL="Français";; esac
@@ -45,6 +46,7 @@ fi
 shot 1-map 5
 
 read W H < <(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')
+dismiss_anr
 adb shell input tap $((W/2)) $((H/2))   # map center = the phone's GPS position (Tunis)
 shot 2-circle 6
 
