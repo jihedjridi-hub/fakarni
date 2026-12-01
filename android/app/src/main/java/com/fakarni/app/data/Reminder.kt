@@ -25,7 +25,10 @@ data class Reminder(
     /** Fire once, then switch off. Otherwise every time you enter. */
     val fireOnce: Boolean = true,
     val lastFiredAtMillis: Long? = null,
+    /** Extra notes for the same place, like a small checklist (bread, milk, eggs). */
+    val items: List<ChecklistItem> = emptyList(),
 ) {
+    val openItems: List<ChecklistItem> get() = items.filter { !it.done }
     val diameter: Double get() = radius * 2
 
     /** Is the reminder allowed to fire right now (ignoring location)? */
@@ -52,6 +55,9 @@ data class Reminder(
         toMinutes?.let { put("to", it) }
         onlyOnEpochDay?.let { put("day", it) }
         lastFiredAtMillis?.let { put("lastFired", it) }
+        if (items.isNotEmpty()) put("items", org.json.JSONArray().apply {
+            items.forEach { put(JSONObject().put("t", it.text).put("d", it.done)) }
+        })
     }
 
     companion object {
@@ -68,9 +74,14 @@ data class Reminder(
             toMinutes = if (o.has("to")) o.getInt("to") else null,
             onlyOnEpochDay = if (o.has("day")) o.getLong("day") else null,
             lastFiredAtMillis = if (o.has("lastFired")) o.getLong("lastFired") else null,
+            items = o.optJSONArray("items")?.let { a ->
+                List(a.length()) { a.getJSONObject(it).let { j -> ChecklistItem(j.optString("t"), j.optBoolean("d")) } }
+            } ?: emptyList(),
         )
     }
 }
+
+data class ChecklistItem(val text: String, val done: Boolean = false)
 
 fun minutesToTime(m: Int): LocalTime = LocalTime.of(m / 60, m % 60)
 fun epochDayToDate(d: Long): LocalDate = LocalDate.ofEpochDay(d)

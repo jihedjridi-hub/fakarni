@@ -61,11 +61,15 @@ object Notifications {
             != PackageManager.PERMISSION_GRANTED && android.os.Build.VERSION.SDK_INT >= 33) {
             com.fakarni.app.data.EventLog.add("Couldn't show \"${r.title}\": notifications are off"); return
         }
-        val open = PendingIntent.getActivity(
+        val openApp = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val text = r.note.ifBlank { context.getString(R.string.you_arrived) }
+        val open = r.openItems.map { it.text }.filter { it.isNotBlank() }
+        val text = when {
+            open.isNotEmpty() -> open.joinToString(", ")
+            else -> r.note.ifBlank { context.getString(R.string.you_arrived) }
+        }
         val notifId = r.id.hashCode()
 
         // Message style: this is what Android Auto needs to chime in the car, show a card
@@ -75,7 +79,14 @@ object Notifications {
             .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher)).build()
         val style = NotificationCompat.MessagingStyle(me)
             .setConversationTitle("Fakarni")
-            .addMessage(text, System.currentTimeMillis(), sender)
+
+        val now = System.currentTimeMillis()
+        if (open.isEmpty()) style.addMessage(text, now, sender)
+        else {
+            // One message per note, so the car screen and Assistant list them all.
+            if (r.note.isNotBlank()) style.addMessage(r.note, now, sender)
+            open.forEachIndexed { i, t -> style.addMessage("• $t", now + i + 1, sender) }
+        }
 
         val markRead = NotificationCompat.Action.Builder(
             R.drawable.ic_notification, context.getString(R.string.mark_as_read),
@@ -102,7 +113,7 @@ object Notifications {
             .setVibrate(VIBRATION)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setColor(0xFFB38600.toInt())
-            .setContentIntent(open)
+            .setContentIntent(openApp)
             .setAutoCancel(true)
             .addAction(markRead)
             .addAction(reply)

@@ -53,6 +53,7 @@ fun ReminderEditor(
     var day by remember { mutableLongStateOf(initial.onlyOnEpochDay ?: LocalDate.now().toEpochDay()) }
     var fireOnce by remember { mutableStateOf(initial.fireOnce) }
     var enabled by remember { mutableStateOf(initial.enabled) }
+    val items = remember { mutableStateListOf<ChecklistItem>().apply { addAll(initial.items) } }
     val isFavorite = title.isNotBlank() && favorites.any { it.title.equals(title.trim(), ignoreCase = true) }
 
     val timeFmt = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
@@ -137,6 +138,30 @@ fun ReminderEditor(
                 shape = MaterialTheme.shapes.medium,
             )
 
+            SectionCard(stringResource(R.string.checklist), Icons.Filled.Checklist) {
+                items.forEachIndexed { i, item ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(item.done, { items[i] = item.copy(done = it) })
+                        OutlinedTextField(
+                            item.text, { items[i] = item.copy(text = it) }, Modifier.weight(1f),
+                            placeholder = { Text(stringResource(R.string.item_hint)) },
+                            singleLine = true, shape = MaterialTheme.shapes.small,
+                            textStyle = if (item.done) LocalTextStyle.current.copy(
+                                textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant) else LocalTextStyle.current,
+                        )
+                        IconButton(onClick = { items.removeAt(i) }) {
+                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.remove_item))
+                        }
+                    }
+                }
+                TextButton(onClick = { items.add(ChecklistItem("")) }) {
+                    Icon(Icons.Filled.Add, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.add_item))
+                }
+                if (items.isEmpty()) Text(stringResource(R.string.checklist_hint),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
             SectionCard(stringResource(R.string.area), Icons.Filled.RadioButtonChecked) {
                 SizeChips(radius) { radius = it }
                 Slider(radius.toFloat(), { radius = it.toDouble() },
@@ -177,6 +202,7 @@ fun ReminderEditor(
                         onlyOnEpochDay = if (useDay) day else null,
                         fireOnce = fireOnce,
                         enabled = if (isNew) true else enabled,
+                        items = items.map { it.copy(text = it.text.trim()) }.filter { it.text.isNotEmpty() },
                     ))
                 },
             ) {

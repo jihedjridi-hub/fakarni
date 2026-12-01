@@ -95,4 +95,10 @@
     <string name="theme_system">Same as phone</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="checklist">More notes for this place</string>
+    <string name="item_hint">Note</string>
+    <string name="add_item">Add another note</string>
+    <string name="remove_item">Remove</string>
+    <string name="checklist_hint">e.g. at the supermarket: bread, milk, eggs. You can tick them off.</string>
+    <string name="items_done">%1$s of %2$s done</string>
 </resources>

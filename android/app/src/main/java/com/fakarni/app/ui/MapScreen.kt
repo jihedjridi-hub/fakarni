@@ -171,7 +171,10 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
                 )
                 Marker(
                     state = MarkerState(LatLng(r.lat, r.lng)), title = r.title,
-                    icon = BitmapDescriptorFactory.defaultMarker(if (r.enabled) 48f else 220f),
+                    snippet = r.openItems.joinToString(", ") { it.text }.ifBlank { null },
+                    anchor = if (r.items.isNotEmpty()) androidx.compose.ui.geometry.Offset(0.5f, 0.5f) else androidx.compose.ui.geometry.Offset(0.5f, 1f),
+                    icon = if (r.items.isNotEmpty()) countMarker(r.openItems.size, r.enabled)
+                           else BitmapDescriptorFactory.defaultMarker(if (r.enabled) 48f else 220f),
                     onClick = { editing = r; true },
                 )
             }
@@ -407,6 +410,26 @@ private fun requestBatteryUnrestricted(context: Context) {
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { context.startActivity(direct) }.onFailure { openAppSettings(context) }
 }
+
+/** A round yellow badge with the number of notes still to do, used as the map pin. */
+private val markerCache = HashMap<String, com.google.android.gms.maps.model.BitmapDescriptor>()
+
+fun countMarker(count: Int, enabled: Boolean): com.google.android.gms.maps.model.BitmapDescriptor =
+    markerCache.getOrPut("$count/$enabled") {
+        val d = android.content.res.Resources.getSystem().displayMetrics.density
+        val size = (40 * d).toInt()
+        val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        val r = size / 2f
+        p.color = 0xFF111111.toInt(); c.drawCircle(r, r, r, p)
+        p.color = if (enabled) 0xFFF5C518.toInt() else 0xFFBDBDBD.toInt(); c.drawCircle(r, r, r - 3 * d, p)
+        p.color = 0xFF111111.toInt(); p.textAlign = android.graphics.Paint.Align.CENTER
+        p.textSize = 18 * d; p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        val label = if (count == 0) "✓" else if (count > 99) "99+" else count.toString()
+        c.drawText(label, r, r - (p.descent() + p.ascent()) / 2, p)
+        BitmapDescriptorFactory.fromBitmap(bmp)
+    }
 
 @Composable
 fun metersText(m: Double): String =

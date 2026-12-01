@@ -116,6 +116,7 @@ private fun subtitle(r: Reminder): String {
     if (r.fromMinutes != null && r.toMinutes != null)
         parts += "${minutesToTime(r.fromMinutes).format(t)}–${minutesToTime(r.toMinutes).format(t)}"
     r.onlyOnEpochDay?.let { parts += epochDayToDate(it).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }
+    if (r.items.isNotEmpty()) parts += stringResource(R.string.items_done, num(r.items.count { it.done }), num(r.items.size))
     if (!r.fireOnce) parts += stringResource(R.string.every_time)
     return latinDigits(parts.joinToString(" · "))
 }

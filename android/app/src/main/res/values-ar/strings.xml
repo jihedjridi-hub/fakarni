@@ -99,4 +99,10 @@
     <string name="theme_system">مثل الهاتف</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
+    <string name="checklist">ملاحظات أخرى لهذا المكان</string>
+    <string name="item_hint">ملاحظة</string>
+    <string name="add_item">أضف ملاحظة أخرى</string>
+    <string name="remove_item">حذف</string>
+    <string name="checklist_hint">مثلاً في السوق: خبز، حليب، بيض. يمكنك شطبها عند الانتهاء.</string>
+    <string name="items_done">%1$s من %2$s تم</string>
 </resources>
