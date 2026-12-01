@@ -40,7 +40,7 @@ sleep 20
 if [ -n "${LOCALE:-}" ] && [ "$LOCALE" != "en" ]; then
   # Use the app's own language menu, like a person would.
   case "$LOCALE" in ar) LABEL="العربية";; fr) LABEL="Français";; esac
-  tap_text "Language"; sleep 2; tap_text "$LABEL"; sleep 8
+  tap_text "Settings"; sleep 2; tap_text "$LABEL"; sleep 8
 fi
 shot 1-map 5
 
@@ -50,7 +50,7 @@ shot 2-circle 6
 
 if { [ -n "${LOCALE:-}" ] && [ "$LOCALE" != "en" ]; } || [ -n "${THEME:-}" ]; then
   # Quick run (other language or a theme check): just show the main screens.
-  case "${LOCALE:-en}" in ar) NEXT="التالي"; LIST="التذكيرات";; fr) NEXT="Suivant"; LIST="Rappels";; *) NEXT="Next"; LIST="Reminders";; esac
+  case "${LOCALE:-en}" in ar) NEXT="الوقت والتكرار"; LIST="التذكيرات";; fr) NEXT="Horaires et répétition"; LIST="Rappels";; *) NEXT="Time & repeat options"; LIST="Reminders";; esac
   tap_text "$NEXT"; shot 3-editor 4
   adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
   tap_text "$LIST"; shot 5-list 4
@@ -58,12 +58,13 @@ if { [ -n "${LOCALE:-}" ] && [ "$LOCALE" != "en" ]; } || [ -n "${THEME:-}" ]; th
   exit 0
 fi
 
-tap_text "Next"
-sleep 2
 tap_text "What should I remind you"
 for w in Buy %sbread; do adb shell input text "$w"; sleep 2; dismiss_anr; done
 adb shell input keyevent 111   # hide keyboard (ESC)
 sleep 1
+shot 2b-quick-card 1
+tap_text "Time & repeat options"
+sleep 3
 tap_text "Only between certain hours" $((W - 120))
 tap_text "Remind me only once" $((W - 120))   # off, so the test can fire twice
 shot 3-editor 2

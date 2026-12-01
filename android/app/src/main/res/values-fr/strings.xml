@@ -102,4 +102,9 @@
     <string name="remove_item">Supprimer</string>
     <string name="checklist_hint">Ex. au supermarché : pain, lait, œufs. Vous pouvez les cocher.</string>
     <string name="items_done">%1$s sur %2$s faits</string>
+    <string name="where_search">Où ? Rechercher un lieu</string>
+    <string name="settings">Paramètres</string>
+    <string name="remind_me_here">Me le rappeler ici</string>
+    <string name="what_example">ex. Acheter du pain</string>
+    <string name="more_options">Horaires et répétition</string>
 </resources>

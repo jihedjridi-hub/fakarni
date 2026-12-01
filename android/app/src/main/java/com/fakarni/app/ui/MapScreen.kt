@@ -24,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -84,6 +86,7 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
 
     var draftCenter by remember { mutableStateOf<LatLng?>(null) }
     var draftRadius by remember { mutableDoubleStateOf(150.0) }
+    var draftTitle by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<Reminder?>(null) }
     var showList by remember { mutableStateOf(false) }
 
@@ -205,18 +208,24 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
         }
 
         // ---- Bottom: hint + actions, or the circle-size panel ----
-        Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp)) {
+        Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(12.dp)) {
             AnimatedVisibility(
                 visible = draftCenter != null,
                 enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut(),
             ) {
-                DraftPanel(
-                    radius = draftRadius,
-                    onRadius = { draftRadius = it },
-                    onCancel = { draftCenter = null },
-                    onNext = {
-                        val c = draftCenter ?: return@DraftPanel
-                        editing = Reminder(lat = c.latitude, lng = c.longitude, radius = draftRadius)
+                QuickCard(
+                    title = draftTitle, onTitle = { draftTitle = it },
+                    radius = draftRadius, onRadius = { draftRadius = it },
+                    onCancel = { draftCenter = null; draftTitle = "" },
+                    onMore = {
+                        val c = draftCenter ?: return@QuickCard
+                        editing = Reminder(lat = c.latitude, lng = c.longitude, radius = draftRadius, title = draftTitle.trim())
+                    },
+                    onSave = {
+                        val c = draftCenter ?: return@QuickCard
+                        val r = Reminder(lat = c.latitude, lng = c.longitude, radius = draftRadius, title = draftTitle.trim())
+                        store.save(r); geofences.sync(store.all())
+                        draftCenter = null; draftTitle = ""
                     },
                 )
             }
@@ -250,7 +259,7 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
             onSave = {
                 app.trigger.forget(it.id)
                 store.save(it); geofences.sync(store.all())
-                editing = null; draftCenter = null
+                editing = null; draftCenter = null; draftTitle = ""
             },
             onDelete = { store.delete(r.id); geofences.sync(store.all()); editing = null },
         )
@@ -277,29 +286,36 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
 
 @Composable
 private fun TopBar(count: Int, status: WatchStatus, onList: () -> Unit, onSearch: () -> Unit, onLanguage: (String) -> Unit) {
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 4.dp) {
-        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Place, null, tint = MaterialTheme.colorScheme.primary)
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                StatusLine(status)
-            }
-            IconButton(onClick = onSearch) {
-                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
-            }
-            ThemeMenu()
-            LanguageMenu(onLanguage)
-            IconButton(onClick = onList) {
-                BadgedBox(badge = { if (count > 0) Badge { Text("$count") } }) {
-                    Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.reminders))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Big search pill: the most obvious way to pick a place.
+        Surface(onClick = onSearch, modifier = Modifier.weight(1f), shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface, shadowElevation = 4.dp) {
+            Row(Modifier.padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search), tint = MaterialTheme.colorScheme.onPrimary)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.where_search), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                    StatusLine(status)
                 }
             }
         }
+        RoundButton(onClick = onList) {
+            BadgedBox(badge = { if (count > 0) Badge { Text(num(count)) } }) {
+                Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.reminders))
+            }
+        }
+        SettingsMenu(onLanguage)
+    }
+}
+
+@Composable
+private fun RoundButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Surface(onClick = onClick, shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 4.dp,
+        modifier = Modifier.size(56.dp)) {
+        Box(contentAlignment = Alignment.Center) { content() }
     }
 }
 
@@ -338,34 +354,52 @@ private fun SetupCard(step: SetupStep, remaining: Int) {
     }
 }
 
+/** Everything needed for a reminder on one small card: what, how big, Save. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DraftPanel(radius: Double, onRadius: (Double) -> Unit, onCancel: () -> Unit, onNext: () -> Unit) {
+private fun QuickCard(
+    title: String, onTitle: (String) -> Unit,
+    radius: Double, onRadius: (Double) -> Unit,
+    onCancel: () -> Unit, onMore: () -> Unit, onSave: () -> Unit,
+) {
+    val context = LocalContext.current
+    val favorites by (context.applicationContext as FakarniApp).favorites.items.collectAsStateWithLifecycle()
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.how_big), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(acrossText(radius * 2), style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                }
+                Text(stringResource(R.string.remind_me_here), Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 IconButton(onClick = onCancel) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel)) }
             }
-            Spacer(Modifier.height(8.dp))
-            SizeChips(radius, onRadius)
-            Slider(value = radius.toFloat(), onValueChange = { onRadius(it.toDouble()) },
-                valueRange = MIN_RADIUS.toFloat()..MAX_RADIUS.toFloat())
-            Text(
-                if (radius < 100) stringResource(R.string.small_area_warning)
-                else stringResource(R.string.drag_tip),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (radius < 100) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            OutlinedTextField(
+                title, onTitle, Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.what_remind)) },
+                placeholder = { Text(stringResource(R.string.what_example)) },
+                singleLine = true, shape = MaterialTheme.shapes.medium,
+                textStyle = MaterialTheme.typography.bodyLarge,
             )
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = onNext, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                Text(stringResource(R.string.next))
-                Spacer(Modifier.width(6.dp))
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp))
+            if (favorites.isNotEmpty() && title.isBlank()) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    favorites.forEach { f ->
+                        SuggestionChip(onClick = { onTitle(f.title) }, label = { Text(f.title, maxLines = 1) },
+                            icon = { Icon(Icons.Filled.Star, null, Modifier.size(16.dp)) })
+                    }
+                }
+            }
+            Column {
+                Text(acrossText(radius * 2), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(6.dp))
+                SizeChips(radius, onRadius)
+            }
+            TextButton(onClick = onMore, contentPadding = PaddingValues(horizontal = 0.dp)) {
+                Icon(Icons.Filled.Tune, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.more_options), style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp))
+            }
+            Button(onClick = onSave, enabled = title.isNotBlank(), modifier = Modifier.fillMaxWidth().height(56.dp)) {
+                Icon(Icons.Filled.Check, null); Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.save), style = MaterialTheme.typography.titleMedium)
             }
         }
     }
@@ -479,40 +513,41 @@ fun setAppLanguage(tag: String) {
     )
 }
 
+/** One gear button for the rarely used settings: appearance and language. */
 @Composable
-private fun ThemeMenu() {
+private fun SettingsMenu(onLanguage: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var open by remember { mutableStateOf(false) }
-    val current = remember(open) { ThemeMode.get(context) }
+    val theme = remember(open) { ThemeMode.get(context) }
     Box {
-        IconButton(onClick = { open = true }) {
-            Icon(if (isDark()) Icons.Filled.DarkMode else Icons.Filled.LightMode, contentDescription = stringResource(R.string.theme))
+        RoundButton(onClick = { open = true }) {
+            Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            MenuHeader(Icons.Filled.Contrast, stringResource(R.string.theme))
             listOf("system" to stringResource(R.string.theme_system), "light" to stringResource(R.string.theme_light), "dark" to stringResource(R.string.theme_dark))
                 .forEach { (mode, label) ->
                     DropdownMenuItem(
                         text = { Text(label) },
-                        trailingIcon = { if (mode == current) Icon(Icons.Filled.Check, null) },
+                        trailingIcon = { if (mode == theme) Icon(Icons.Filled.Check, null) },
                         onClick = { open = false; ThemeMode.set(context, mode) },
                     )
+                }
+            HorizontalDivider()
+            MenuHeader(Icons.Filled.Language, stringResource(R.string.language))
+            listOf("" to stringResource(R.string.language_system), "en" to "English", "fr" to "Français", "ar" to "العربية")
+                .forEach { (tag, label) ->
+                    DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onLanguage(tag) })
                 }
         }
     }
 }
 
 @Composable
-private fun LanguageMenu(onLanguage: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) {
-            Icon(Icons.Filled.Language, contentDescription = stringResource(R.string.language))
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            listOf("" to stringResource(R.string.language_system), "en" to "English", "fr" to "Français", "ar" to "العربية")
-                .forEach { (tag, label) ->
-                    DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onLanguage(tag) })
-                }
-        }
+private fun MenuHeader(icon: ImageVector, title: String) {
+    Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(8.dp))
+        Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

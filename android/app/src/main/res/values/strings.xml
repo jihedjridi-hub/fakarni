@@ -101,4 +101,9 @@
     <string name="remove_item">Remove</string>
     <string name="checklist_hint">e.g. at the supermarket: bread, milk, eggs. You can tick them off.</string>
     <string name="items_done">%1$s of %2$s done</string>
+    <string name="where_search">Where? Search a place</string>
+    <string name="settings">Settings</string>
+    <string name="remind_me_here">Remind me here</string>
+    <string name="what_example">e.g. Buy bread</string>
+    <string name="more_options">Time &amp; repeat options</string>
 </resources>
