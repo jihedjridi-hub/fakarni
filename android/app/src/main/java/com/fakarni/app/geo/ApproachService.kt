@@ -121,6 +121,7 @@ class ApproachService : Service() {
             PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(ContextCompat.getColor(this, R.color.notif_accent))
             .setContentTitle(getString(R.string.nearby_title))
             .setContentText(getString(R.string.nearby_text))
             .setOngoing(true)
