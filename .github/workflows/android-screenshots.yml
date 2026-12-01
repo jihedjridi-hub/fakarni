@@ -8,6 +8,10 @@ on:
         description: 'App language for the screenshots (en, fr, ar); empty = English'
         required: false
         default: ''
+      theme:
+        description: 'Empty = full English test run; light or dark = quick screenshots in that theme'
+        required: false
+        default: ''
 permissions:
   contents: write
 jobs:
@@ -41,7 +45,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           working-directory: android
-          script: LOCALE=${{ inputs.locale }} bash ci/screenshots.sh
+          script: LOCALE=${{ inputs.locale }} THEME=${{ inputs.theme }} bash ci/screenshots.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -54,4 +58,5 @@ jobs:
           git init -q -b screenshots
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "Screenshots from run ${{ github.run_number }}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots
+          B=screenshots; if [ -n "${{ inputs.theme }}" ]; then B="screenshots-${{ inputs.locale || 'en' }}-${{ inputs.theme }}"; fi
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:$B

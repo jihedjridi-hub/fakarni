@@ -92,4 +92,8 @@
     <string name="channel_nearby_desc">Affiché quand Fakarni suit votre position près d\'un de vos lieux</string>
     <string name="nearby_title">Près d\'un de vos lieux</string>
     <string name="nearby_text">Fakarni surveille pour vous rappeler à temps.</string>
+    <string name="theme">Apparence</string>
+    <string name="theme_system">Comme le téléphone</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
 </resources>

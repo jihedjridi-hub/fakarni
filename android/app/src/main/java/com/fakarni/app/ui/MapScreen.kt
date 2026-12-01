@@ -40,8 +40,9 @@ import com.fakarni.app.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import com.fakarni.app.geo.Notifications
-import com.fakarni.app.ui.theme.Brand
-import com.fakarni.app.ui.theme.Coral
+import com.fakarni.app.ui.theme.ThemeMode
+import com.fakarni.app.ui.theme.isDark
+import com.fakarni.app.ui.theme.mapColors
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -146,10 +147,15 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
     }
 
     Box(Modifier.fillMaxSize()) {
+        val mc = mapColors()
+        val dark = isDark()
+        val mapStyle = remember(dark) {
+            if (dark) com.google.android.gms.maps.model.MapStyleOptions.loadRawResourceStyle(context, R.raw.map_dark) else null
+        }
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = camera,
-            properties = MapProperties(isMyLocationEnabled = perms.anyLocation),
+            properties = MapProperties(isMyLocationEnabled = perms.anyLocation, mapStyleOptions = mapStyle),
             uiSettings = MapUiSettings(myLocationButtonEnabled = false, zoomControlsEnabled = false, mapToolbarEnabled = false),
             contentPadding = WindowInsets.systemBars.asPaddingValues(),
             onMyLocationClick = { loc -> onPlace(LatLng(loc.latitude, loc.longitude)) },
@@ -157,22 +163,22 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
             onMapLongClick = { onPlace(it) },
         ) {
             reminders.forEach { r ->
-                val color = if (r.enabled) Coral else Color(0xFF9AA1AE)
+                val color = if (r.enabled) mc.saved else mc.off
                 Circle(
                     center = LatLng(r.lat, r.lng), radius = r.radius,
-                    fillColor = color.copy(alpha = 0.20f), strokeColor = color, strokeWidth = 5f,
+                    fillColor = if (r.enabled) mc.savedFill else color.copy(alpha = 0.18f), strokeColor = color, strokeWidth = 5f,
                     clickable = true, onClick = { editing = r },
                 )
                 Marker(
                     state = MarkerState(LatLng(r.lat, r.lng)), title = r.title,
-                    icon = BitmapDescriptorFactory.defaultMarker(if (r.enabled) 14f else 220f),
+                    icon = BitmapDescriptorFactory.defaultMarker(if (r.enabled) 48f else 220f),
                     onClick = { editing = r; true },
                 )
             }
             draftCenter?.let { c ->
                 Circle(center = c, radius = draftRadius,
-                    fillColor = Brand.copy(alpha = 0.18f), strokeColor = Brand, strokeWidth = 6f)
-                Marker(state = MarkerState(c), icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE))
+                    fillColor = mc.draftFill, strokeColor = mc.draft, strokeWidth = 6f)
+                Marker(state = MarkerState(c), icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_ORANGE))
                 Marker(state = handle, draggable = true, anchor = androidx.compose.ui.geometry.Offset(0.5f, 0.5f),
                     icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_CYAN), zIndex = 10f)
             }
@@ -283,6 +289,7 @@ private fun TopBar(count: Int, status: WatchStatus, onList: () -> Unit, onSearch
             IconButton(onClick = onSearch) {
                 Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
             }
+            ThemeMenu()
             LanguageMenu(onLanguage)
             IconButton(onClick = onList) {
                 BadgedBox(badge = { if (count > 0) Badge { Text("$count") } }) {
@@ -296,7 +303,7 @@ private fun TopBar(count: Int, status: WatchStatus, onList: () -> Unit, onSearch
 @Composable
 fun StatusLine(status: WatchStatus) {
     val color = when {
-        status.ok -> Color(0xFF1E9E5A)
+        status.ok -> if (isDark()) Color(0xFF6FD69B) else Color(0xFF1B7F4A)
         status.bad -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -447,6 +454,28 @@ fun setAppLanguage(tag: String) {
         if (tag.isEmpty()) androidx.core.os.LocaleListCompat.getEmptyLocaleList()
         else androidx.core.os.LocaleListCompat.forLanguageTags(if (tag == "ar") "ar-u-nu-latn" else tag)
     )
+}
+
+@Composable
+private fun ThemeMenu() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var open by remember { mutableStateOf(false) }
+    val current = remember(open) { ThemeMode.get(context) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(if (isDark()) Icons.Filled.DarkMode else Icons.Filled.LightMode, contentDescription = stringResource(R.string.theme))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            listOf("system" to stringResource(R.string.theme_system), "light" to stringResource(R.string.theme_light), "dark" to stringResource(R.string.theme_dark))
+                .forEach { (mode, label) ->
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        trailingIcon = { if (mode == current) Icon(Icons.Filled.Check, null) },
+                        onClick = { open = false; ThemeMode.set(context, mode) },
+                    )
+                }
+        }
+    }
 }
 
 @Composable

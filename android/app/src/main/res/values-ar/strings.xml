@@ -95,4 +95,8 @@
     <string name="channel_nearby_desc">يظهر بينما يتابع فكّرني موقعك قرب أحد أماكنك</string>
     <string name="nearby_title">قرب أحد أماكنك</string>
     <string name="nearby_text">فكّرني يراقب ليذكّرك في الوقت المناسب.</string>
+    <string name="theme">المظهر</string>
+    <string name="theme_system">مثل الهاتف</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
 </resources>

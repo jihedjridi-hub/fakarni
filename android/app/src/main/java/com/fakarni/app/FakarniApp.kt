@@ -21,6 +21,7 @@ class FakarniApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.fakarni.app.ui.theme.ThemeMode.apply(com.fakarni.app.ui.theme.ThemeMode.get(this))
         com.fakarni.app.data.EventLog.init(this)
         store = ReminderStore(this)
         favorites = com.fakarni.app.data.FavoritesStore(this)

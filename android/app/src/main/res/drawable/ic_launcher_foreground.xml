@@ -1,10 +1,11 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- circle (the reminder area) -->
-    <path android:fillColor="#6EA0FA" android:strokeColor="#FFFFFF" android:strokeWidth="2.5"
-        android:pathData="M54,22a28,28 0,1 1,0 56a28,28 0,1 1,0 -56z" />
+    <!-- dashed circle: the reminder radius -->
+    <path android:strokeColor="#F5C518" android:strokeWidth="3.6" android:strokeLineCap="round"
+        android:pathData="M54.00,28.00A26,26 0,0 1,59.57,28.60M63.95,29.98A26,26 0,0 1,68.87,32.67M72.38,35.62A26,26 0,0 1,75.90,39.98M78.02,44.05A26,26 0,0 1,79.60,49.43M80.00,54.00A26,26 0,0 1,79.40,59.57M78.02,63.95A26,26 0,0 1,75.33,68.87M72.38,72.38A26,26 0,0 1,68.02,75.90M63.95,78.02A26,26 0,0 1,58.57,79.60M54.00,80.00A26,26 0,0 1,48.43,79.40M44.05,78.02A26,26 0,0 1,39.13,75.33M35.62,72.38A26,26 0,0 1,32.10,68.02M29.98,63.95A26,26 0,0 1,28.40,58.57M28.00,54.00A26,26 0,0 1,28.60,48.43M29.98,44.05A26,26 0,0 1,32.67,39.13M35.62,35.62A26,26 0,0 1,39.98,32.10M44.05,29.98A26,26 0,0 1,49.43,28.40" />
     <!-- pin -->
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M54,34c-7.2,0 -13,5.8 -13,13c0,9.8 13,22 13,22s13,-12.2 13,-22c0,-7.2 -5.8,-13 -13,-13zM54,52a5,5 0,1 1,0 -10a5,5 0,1 1,0 10z" />
+    <path android:fillColor="#F5C518" android:pathData="M54,35.5c-6.6,0 -12,5.4 -12,12c0,8.9 12,20 12,20s12,-11.1 12,-20c0,-6.6 -5.4,-12 -12,-12z" />
+    <!-- dot in the pin's head -->
+    <path android:fillColor="#111111" android:pathData="M54,47.5m-4.4,0a4.4,4.4 0,1 1,8.8 0a4.4,4.4 0,1 1,-8.8 0z" />
 </vector>

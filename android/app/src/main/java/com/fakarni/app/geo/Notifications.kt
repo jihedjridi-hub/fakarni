@@ -101,7 +101,7 @@ object Notifications {
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setVibrate(VIBRATION)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setColor(0xFFFF6B4A.toInt())
+            .setColor(0xFFB38600.toInt())
             .setContentIntent(open)
             .setAutoCancel(true)
             .addAction(markRead)

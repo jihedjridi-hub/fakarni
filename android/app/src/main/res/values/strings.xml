@@ -91,4 +91,8 @@
     <string name="channel_nearby_desc">Shown while Fakarni follows your location near one of your places</string>
     <string name="nearby_title">Near one of your places</string>
     <string name="nearby_text">Fakarni is watching so it can remind you on time.</string>
+    <string name="theme">Appearance</string>
+    <string name="theme_system">Same as phone</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
 </resources>
