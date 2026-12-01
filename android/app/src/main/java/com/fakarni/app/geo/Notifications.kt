@@ -112,7 +112,7 @@ object Notifications {
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setVibrate(VIBRATION)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setColor(0xFFB38600.toInt())
+            .setColor(ContextCompat.getColor(context, R.color.notif_accent))
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .addAction(markRead)
