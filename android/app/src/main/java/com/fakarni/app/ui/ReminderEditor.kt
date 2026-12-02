@@ -143,8 +143,13 @@ fun ReminderEditor(
             )
 
             UrgentToggle(urgent, { urgent = it }, compact = false, onTry = {
-                Alarm.ring(context, "try-${initial.id}", title.trim().ifBlank { context.getString(R.string.urgent_reminder) },
-                    note.trim().ifBlank { context.getString(R.string.you_arrived) })
+                // Exactly what this reminder will show: its name, note and all its notes.
+                Alarm.ring(context, initial.copy(
+                    id = "try-${initial.id}",
+                    title = title.trim().ifBlank { context.getString(R.string.urgent_reminder) },
+                    note = note.trim(),
+                    items = items.map { it.copy(text = it.text.trim()) }.filter { it.text.isNotEmpty() },
+                ))
             })
 
             SectionCard(stringResource(R.string.checklist), Icons.Filled.Checklist) {

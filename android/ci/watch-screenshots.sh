@@ -96,6 +96,7 @@ for LOC in en ar; do
   demo clear; sleep 1
   demo alarm
   shot "$LOC-11-alarm-arrives" 3
+  case "$LOC" in ar) T="السوبرماركت";; *) T="Supermarket";; esac
   face; open_list
   tap_text "$T"
   shot "$LOC-12-alarm-open" 3

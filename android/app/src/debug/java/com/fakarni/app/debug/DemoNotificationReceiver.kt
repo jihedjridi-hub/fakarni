@@ -30,7 +30,7 @@ class DemoNotificationReceiver : BroadcastReceiver() {
             NotificationManagerCompat.from(context).cancelAll(); return
         }
         Notifications.createChannel(context)
-        val r = if (intent.getStringExtra("kind") in setOf("single", "alarm")) Reminder(
+        val r = if (intent.getStringExtra("kind") == "single") Reminder(
             id = "demo-pharmacy", title = context.getString(R.string.demo_single_title),
             note = context.getString(R.string.demo_single_note), lat = 36.8065, lng = 10.1815, radius = 150.0,
         ) else Reminder(
@@ -39,7 +39,8 @@ class DemoNotificationReceiver : BroadcastReceiver() {
             items = listOf(R.string.demo_item_1, R.string.demo_item_2, R.string.demo_item_3)
                 .map { ChecklistItem(context.getString(it)) },
         )
-        if (intent.getStringExtra("kind") == "alarm") com.fakarni.app.alarm.Alarm.ring(context, r.copy(urgent = true))
+        if (intent.getStringExtra("kind") == "alarm") com.fakarni.app.alarm.Alarm.ring(context,
+            r.copy(urgent = true, note = context.getString(R.string.demo_single_note)))
         else Notifications.show(context, r)
     }
 }

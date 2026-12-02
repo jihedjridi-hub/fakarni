@@ -28,6 +28,19 @@ else:
     print('NOT FOUND', want)
 PY
 }
+tap_exact() {   # tap the first element whose text is exactly $1 (e.g. an empty field's placeholder)
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  python3 - "$1" <<'PY'
+import sys, re, xml.etree.ElementTree as ET, subprocess
+for n in ET.parse('/tmp/ui.xml').iter('node'):
+    if (n.get('text') or '').strip() == sys.argv[1]:
+        x1,y1,x2,y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+        subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)]); print('tapped', sys.argv[1]); break
+else:
+    print('NOT FOUND', sys.argv[1])
+PY
+}
 shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; echo "saved $1"; }
 
 adb emu geo fix 10.1815 36.8065
@@ -53,11 +66,23 @@ shot 2-circle 6
 if { [ -n "${LOCALE:-}" ] && [ "$LOCALE" != "en" ]; } || [ -n "${THEME:-}" ]; then
   # Quick run (other language or a theme check): just show the main screens.
   case "${LOCALE:-en}" in
-    ar) NEXT="الوقت والتكرار"; LIST="التذكيرات"; URGENT="عاجل: يرنّ"; TRY="جرّبه"; DISMISS="إيقاف";;
-    fr) NEXT="Horaires et répétition"; LIST="Rappels"; URGENT="Urgent : sonner"; TRY="Essayer"; DISMISS="Arrêter";;
-    *) NEXT="Time & repeat options"; LIST="Reminders"; URGENT="Urgent: ring"; TRY="Try it"; DISMISS="Dismiss";;
+    ar) NEXT="الوقت والتكرار"; LIST="التذكيرات"; URGENT="عاجل: يرنّ"; TRY="جرّبه"; DISMISS="إيقاف"
+        WHAT="بماذا أذكّرك"; NOTE="ملاحظة (اختياري)"; ADD="أضف ملاحظة أخرى"; ITEM="ملاحظة";;
+    fr) NEXT="Horaires et répétition"; LIST="Rappels"; URGENT="Urgent : sonner"; TRY="Essayer"; DISMISS="Arrêter"
+        WHAT="De quoi dois-je"; NOTE="Note (facultatif)"; ADD="Ajouter une note"; ITEM="Note";;
+    *) NEXT="Time & repeat options"; LIST="Reminders"; URGENT="Urgent: ring"; TRY="Try it"; DISMISS="Dismiss"
+       WHAT="What should I remind you"; NOTE="Note (optional)"; ADD="Add another note"; ITEM="Note";;
   esac
   tap_text "$NEXT"; shot 3-editor 4
+  # Fill in a name, a note and two more notes, so the alarm shows real content.
+  # (adb can only type Latin letters, so the sample text is the same in every language.)
+  tap_text "$WHAT"; adb shell input text "Pharmacy"; sleep 1
+  tap_text "$NOTE"; adb shell input text "Pick%sup%sthe%sprescription"; sleep 1
+  for w in Vitamins Plasters; do
+    adb shell input keyevent 111; sleep 1
+    tap_text "$ADD"; sleep 1; tap_exact "$ITEM"; adb shell input text "$w"; sleep 1
+  done
+  adb shell input keyevent 111; sleep 1
   # Urgent reminders: switch it on, try the alarm, then see it over the lock screen.
   tap_text "$URGENT"; shot 3b-urgent-on 3
   tap_text "$TRY"; shot 9-alarm 5

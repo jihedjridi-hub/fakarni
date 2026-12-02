@@ -129,8 +129,31 @@ private fun AlarmPage(title: String, body: String, onSnooze: () -> Unit, onDismi
         Text(title, color = TextOnInk, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
-        Text(body, Modifier.heightIn(max = 180.dp).verticalScroll(rememberScrollState()),
-            color = SubtleOnInk, fontSize = 20.sp, lineHeight = 28.sp, textAlign = TextAlign.Center)
+        // The note, then each checklist note on its own line, in a card that scrolls if long.
+        val lines = body.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val note = lines.filterNot { it.startsWith("• ") }
+        val items = lines.filter { it.startsWith("• ") }.map { it.removePrefix("• ") }
+        Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            note.forEach {
+                Text(it, color = TextOnInk.copy(alpha = 0.9f), fontSize = 21.sp, lineHeight = 29.sp, textAlign = TextAlign.Center)
+            }
+            if (items.isNotEmpty()) {
+                Spacer(Modifier.height(14.dp))
+                Surface(shape = MaterialTheme.shapes.medium, color = Color(0xFF1E1E1C)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items.forEach {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(10.dp).background(Yellow, CircleShape))
+                                Spacer(Modifier.width(14.dp))
+                                Text(it, color = TextOnInk, fontSize = 20.sp, lineHeight = 26.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
         Spacer(Modifier.weight(1f))
 
         Button(
