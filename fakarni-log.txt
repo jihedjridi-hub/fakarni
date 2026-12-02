@@ -1,0 +1,3 @@
+--------- beginning of main
+12-02 17:48:39.722  3147  3147 I Fakarni : Live watcher started
+12-02 17:50:14.528  3147  3147 I Fakarni : Live watcher started
