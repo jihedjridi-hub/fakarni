@@ -112,4 +112,17 @@
     <string name="remind_me_here">ذكّرني هنا</string>
     <string name="what_example">مثلاً: اشترِ خبزاً</string>
     <string name="more_options">الوقت والتكرار</string>
+    <string name="urgent">عاجل</string>
+    <string name="urgent_option">عاجل: يرنّ مثل المنبّه</string>
+    <string name="urgent_detail">صوت منبّه عالٍ وشاشة كاملة، حتى لو كان الهاتف مقفلًا أو صامتًا، إلى أن توقفه.</string>
+    <string name="urgent_dnd">يرنّ أيضًا في وضع «عدم الإزعاج» ما دامت المنبّهات مسموحة فيه (وهي مسموحة عادةً).</string>
+    <string name="try_alarm">جرّبه</string>
+    <string name="urgent_reminder">تذكير عاجل</string>
+    <string name="alarm_dismiss">إيقاف</string>
+    <string name="alarm_snooze">تأجيل %1$s دقائق</string>
+    <string name="channel_urgent">تذكيرات عاجلة (منبّه)</string>
+    <string name="channel_urgent_desc">يرنّ مثل المنبّه إلى أن توقفه</string>
+    <string name="setup_fullscreen_title">اسمح بشاشة المنبّه</string>
+    <string name="setup_fullscreen_detail">لكي تظهر التذكيرات العاجلة فوق شاشة القفل.</string>
+    <string name="fullscreen_blocked">شاشة المنبّه موقوفة لتطبيق فكّرني في إعدادات الهاتف. سيُسمع الصوت فقط.</string>
 </resources>

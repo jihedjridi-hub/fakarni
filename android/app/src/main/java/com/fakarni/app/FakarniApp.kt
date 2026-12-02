@@ -29,6 +29,7 @@ class FakarniApp : Application() {
         trigger = ReminderTrigger(this, store, geofences)
         liveWatcher = LiveLocationWatcher(this, store, trigger)
         Notifications.createChannel(this)
+        com.fakarni.app.alarm.Alarm.createChannel(this)
         geofences.sync(store.all())
     }
 }

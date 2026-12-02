@@ -52,8 +52,21 @@ shot 2-circle 6
 
 if { [ -n "${LOCALE:-}" ] && [ "$LOCALE" != "en" ]; } || [ -n "${THEME:-}" ]; then
   # Quick run (other language or a theme check): just show the main screens.
-  case "${LOCALE:-en}" in ar) NEXT="الوقت والتكرار"; LIST="التذكيرات";; fr) NEXT="Horaires et répétition"; LIST="Rappels";; *) NEXT="Time & repeat options"; LIST="Reminders";; esac
+  case "${LOCALE:-en}" in
+    ar) NEXT="الوقت والتكرار"; LIST="التذكيرات"; URGENT="عاجل: يرنّ"; TRY="جرّبه"; DISMISS="إيقاف";;
+    fr) NEXT="Horaires et répétition"; LIST="Rappels"; URGENT="Urgent : sonner"; TRY="Essayer"; DISMISS="Arrêter";;
+    *) NEXT="Time & repeat options"; LIST="Reminders"; URGENT="Urgent: ring"; TRY="Try it"; DISMISS="Dismiss";;
+  esac
   tap_text "$NEXT"; shot 3-editor 4
+  # Urgent reminders: switch it on, try the alarm, then see it over the lock screen.
+  tap_text "$URGENT"; shot 3b-urgent-on 3
+  tap_text "$TRY"; shot 9-alarm 5
+  adb shell input keyevent 26; sleep 4          # screen off (locks the phone)
+  adb shell input keyevent 224; sleep 1         # wake up: the alarm page is shown over the lock screen
+  shot 9b-alarm-locked 4
+  adb shell cmd statusbar expand-notifications 2>/dev/null; shot 9c-alarm-notification 3
+  adb shell cmd statusbar collapse 2>/dev/null; sleep 2
+  tap_text "$DISMISS"; sleep 3
   adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
   tap_text "$LIST"; shot 5-list 4
   adb logcat -d -s Fakarni:V > "$OUT/fakarni-log.txt" || true

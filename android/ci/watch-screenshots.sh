@@ -92,6 +92,16 @@ for LOC in en ar; do
   swipe_up; shot "$LOC-9-single-buttons" 2
   face
 
+  # An urgent reminder ringing like an alarm, with Dismiss / Snooze.
+  demo clear; sleep 1
+  demo alarm
+  shot "$LOC-11-alarm-arrives" 3
+  face; open_list
+  tap_text "$T"
+  shot "$LOC-12-alarm-open" 3
+  swipe_up; shot "$LOC-13-alarm-buttons" 2
+  demo clear; face
+
   # The notification list (swipe up from the watch face).
   demo list; sleep 6
   face

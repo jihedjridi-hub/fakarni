@@ -15,7 +15,8 @@ import com.fakarni.app.geo.Notifications
  * Debug builds only. Shows a sample reminder, in the app's current language, so the
  * screenshot run can capture it on a watch:
  *   adb shell am broadcast -a com.fakarni.app.DEMO_NOTIFICATION -p com.fakarni.app --es kind list
- * kind = "list" (a place with several notes), "single" (one note) or "clear" (remove them).
+ * kind = "list" (a place with several notes), "single" (one note), "alarm" (an urgent
+ * reminder ringing like an alarm) or "clear" (remove them).
  * Optional --es lang ar|fr|en shows it in that language.
  */
 class DemoNotificationReceiver : BroadcastReceiver() {
@@ -29,7 +30,7 @@ class DemoNotificationReceiver : BroadcastReceiver() {
             NotificationManagerCompat.from(context).cancelAll(); return
         }
         Notifications.createChannel(context)
-        val r = if (intent.getStringExtra("kind") == "single") Reminder(
+        val r = if (intent.getStringExtra("kind") in setOf("single", "alarm")) Reminder(
             id = "demo-pharmacy", title = context.getString(R.string.demo_single_title),
             note = context.getString(R.string.demo_single_note), lat = 36.8065, lng = 10.1815, radius = 150.0,
         ) else Reminder(
@@ -38,6 +39,7 @@ class DemoNotificationReceiver : BroadcastReceiver() {
             items = listOf(R.string.demo_item_1, R.string.demo_item_2, R.string.demo_item_3)
                 .map { ChecklistItem(context.getString(it)) },
         )
-        Notifications.show(context, r)
+        if (intent.getStringExtra("kind") == "alarm") com.fakarni.app.alarm.Alarm.ring(context, r.copy(urgent = true))
+        else Notifications.show(context, r)
     }
 }
