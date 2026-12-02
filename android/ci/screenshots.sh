@@ -41,6 +41,9 @@ else:
     print('NOT FOUND', sys.argv[1])
 PY
 }
+hide_kb() {   # Back hides the keyboard (ESC would close the whole editor sheet)
+  if adb shell dumpsys input_method | grep -q "mInputShown=true"; then adb shell input keyevent 4; sleep 1; fi
+}
 shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; echo "saved $1"; }
 
 adb emu geo fix 10.1815 36.8065
@@ -79,10 +82,9 @@ if { [ -n "${LOCALE:-}" ] && [ "$LOCALE" != "en" ]; } || [ -n "${THEME:-}" ]; th
   tap_text "$WHAT"; adb shell input text "Pharmacy"; sleep 1
   tap_text "$NOTE"; adb shell input text "Pick%sup%sthe%sprescription"; sleep 1
   for w in Vitamins Plasters; do
-    adb shell input keyevent 111; sleep 1
-    tap_text "$ADD"; sleep 1; tap_exact "$ITEM"; adb shell input text "$w"; sleep 1
+    hide_kb; tap_text "$ADD"; sleep 1; tap_exact "$ITEM"; adb shell input text "$w"; sleep 1
   done
-  adb shell input keyevent 111; sleep 1
+  hide_kb
   # Urgent reminders: switch it on, try the alarm, then see it over the lock screen.
   tap_text "$URGENT"; shot 3b-urgent-on 3
   tap_text "$TRY"; shot 9-alarm 5
