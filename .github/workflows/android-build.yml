@@ -4,6 +4,11 @@ name: Android build
 on:
   push:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Also publish this build as the "latest" release (to try a branch before it is merged)'
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -31,7 +36,7 @@ jobs:
           name: fakarni-apk
           path: android/fakarni.apk
       - name: Publish as "latest" release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

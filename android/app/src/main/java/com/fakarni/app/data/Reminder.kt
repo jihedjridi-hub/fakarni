@@ -27,6 +27,8 @@ data class Reminder(
     val lastFiredAtMillis: Long? = null,
     /** Extra notes for the same place, like a small checklist (bread, milk, eggs). */
     val items: List<ChecklistItem> = emptyList(),
+    /** Urgent: rings like an alarm clock (loud, full screen, until Dismiss/Snooze). */
+    val urgent: Boolean = false,
 ) {
     val openItems: List<ChecklistItem> get() = items.filter { !it.done }
     val diameter: Double get() = radius * 2
@@ -55,6 +57,7 @@ data class Reminder(
         toMinutes?.let { put("to", it) }
         onlyOnEpochDay?.let { put("day", it) }
         lastFiredAtMillis?.let { put("lastFired", it) }
+        if (urgent) put("urgent", true)
         if (items.isNotEmpty()) put("items", org.json.JSONArray().apply {
             items.forEach { put(JSONObject().put("t", it.text).put("d", it.done)) }
         })
@@ -77,6 +80,7 @@ data class Reminder(
             items = o.optJSONArray("items")?.let { a ->
                 List(a.length()) { a.getJSONObject(it).let { j -> ChecklistItem(j.optString("t"), j.optBoolean("d")) } }
             } ?: emptyList(),
+            urgent = o.optBoolean("urgent", false),
         )
     }
 }

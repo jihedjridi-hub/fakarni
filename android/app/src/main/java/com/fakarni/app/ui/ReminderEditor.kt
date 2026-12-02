@@ -25,6 +25,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fakarni.app.FakarniApp
 import com.fakarni.app.R
+import com.fakarni.app.alarm.Alarm
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import com.fakarni.app.data.*
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -53,6 +56,7 @@ fun ReminderEditor(
     var day by remember { mutableLongStateOf(initial.onlyOnEpochDay ?: LocalDate.now().toEpochDay()) }
     var fireOnce by remember { mutableStateOf(initial.fireOnce) }
     var enabled by remember { mutableStateOf(initial.enabled) }
+    var urgent by remember { mutableStateOf(initial.urgent) }
     val items = remember { mutableStateListOf<ChecklistItem>().apply { addAll(initial.items) } }
     val isFavorite = title.isNotBlank() && favorites.any { it.title.equals(title.trim(), ignoreCase = true) }
 
@@ -138,6 +142,16 @@ fun ReminderEditor(
                 shape = MaterialTheme.shapes.medium,
             )
 
+            UrgentToggle(urgent, { urgent = it }, compact = false, onTry = {
+                // Exactly what this reminder will show: its name, note and all its notes.
+                Alarm.ring(context, initial.copy(
+                    id = "try-${initial.id}",
+                    title = title.trim().ifBlank { context.getString(R.string.urgent_reminder) },
+                    note = note.trim(),
+                    items = items.map { it.copy(text = it.text.trim()) }.filter { it.text.isNotEmpty() },
+                ))
+            })
+
             SectionCard(stringResource(R.string.checklist), Icons.Filled.Checklist) {
                 items.forEachIndexed { i, item ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -201,6 +215,7 @@ fun ReminderEditor(
                         toMinutes = if (useHours) to else null,
                         onlyOnEpochDay = if (useDay) day else null,
                         fireOnce = fireOnce,
+                        urgent = urgent,
                         enabled = if (isNew) true else enabled,
                         items = items.map { it.copy(text = it.text.trim()) }.filter { it.text.isNotEmpty() },
                     ))
@@ -239,5 +254,53 @@ private fun OptionRow(icon: ImageVector, label: String, checked: Boolean, onChan
         Spacer(Modifier.width(16.dp))
         Text(label, Modifier.weight(1f))
         Switch(checked, onChange)
+    }
+}
+
+/**
+ * The "Urgent: ring like an alarm" switch. The whole row is tappable. When it's on, the
+ * row turns soft yellow and (in the full editor) explains Do Not Disturb, warns if Android
+ * blocks the alarm screen, and offers a "Try it" button.
+ */
+@Composable
+fun UrgentToggle(urgent: Boolean, onChange: (Boolean) -> Unit, compact: Boolean, onTry: (() -> Unit)? = null) {
+    val context = LocalContext.current
+    val bg = if (urgent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
+    val fg = if (urgent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+    Surface(shape = MaterialTheme.shapes.medium, color = bg, contentColor = fg) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth().toggleable(urgent, role = Role.Switch, onValueChange = onChange)
+                    .padding(horizontal = 14.dp, vertical = if (compact) 8.dp else 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(if (urgent) Icons.Filled.AlarmOn else Icons.Filled.Alarm, null, Modifier.size(24.dp))
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.urgent_option), style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold)
+                    if (!compact) Text(stringResource(R.string.urgent_detail), style = MaterialTheme.typography.bodySmall,
+                        color = fg.copy(alpha = 0.8f))
+                }
+                Spacer(Modifier.width(8.dp))
+                Switch(urgent, null)
+            }
+            if (urgent && !compact) {
+                Column(Modifier.padding(start = 52.dp, end = 14.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.urgent_dnd), style = MaterialTheme.typography.bodySmall, color = fg.copy(alpha = 0.8f))
+                    if (!Alarm.canShowFullScreen(context)) {
+                        Text(stringResource(R.string.fullscreen_blocked), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+                        TextButton(onClick = { Alarm.openFullScreenSettings(context) }, contentPadding = PaddingValues(0.dp)) {
+                            Text(stringResource(R.string.action_allow))
+                        }
+                    }
+                    if (onTry != null) OutlinedButton(onClick = onTry) {
+                        Icon(Icons.Filled.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.try_alarm))
+                    }
+                }
+            }
+        }
     }
 }
