@@ -77,16 +77,15 @@ object Notifications {
         val me = Person.Builder().setName(context.getString(R.string.you)).build()
         val sender = Person.Builder().setName(r.title).setKey("fakarni:${r.id}")
             .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher)).build()
+        // The place name as the title, so the watch's full view and the car card say where.
         val style = NotificationCompat.MessagingStyle(me)
-            .setConversationTitle("Fakarni")
+            .setConversationTitle(r.title.ifBlank { "Fakarni" })
 
-        val now = System.currentTimeMillis()
-        if (open.isEmpty()) style.addMessage(text, now, sender)
-        else {
-            // One message per note, so the car screen and Assistant list them all.
-            if (r.note.isNotBlank()) style.addMessage(r.note, now, sender)
-            open.forEachIndexed { i, t -> style.addMessage("• $t", now + i + 1, sender) }
-        }
+        // All notes in one message, one per line: watch lists and car cards preview only the
+        // latest message, so separate messages would show just the last note ("• Eggs").
+        val body = if (open.isEmpty()) text
+            else (listOfNotNull(r.note.ifBlank { null }) + open.map { "• $it" }).joinToString("\n")
+        style.addMessage(body, System.currentTimeMillis(), sender)
 
         val markRead = NotificationCompat.Action.Builder(
             R.drawable.ic_notification, context.getString(R.string.mark_as_read),

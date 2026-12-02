@@ -79,7 +79,6 @@ for LOC in en ar; do
   shot "$LOC-3-open" 3
   swipe_up; shot "$LOC-4-scrolled" 2
   swipe_up; shot "$LOC-5-buttons" 2
-  swipe_up; shot "$LOC-6-end" 2
   face
 
   # A place with one note.
