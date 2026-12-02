@@ -9,8 +9,9 @@ APK=app/build/outputs/apk/debug/app-debug.apk
 PKG=com.fakarni.app
 
 shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1; echo "saved $1"; }
-demo() { adb shell am broadcast -a com.fakarni.app.DEMO_NOTIFICATION -p $PKG --es kind "$1" --es lang "${LOC:-en}"; }
+demo() { adb shell am broadcast -f 0x20 -n $PKG/.debug.DemoNotificationReceiver -a com.fakarni.app.DEMO_NOTIFICATION --es kind "$1" --es lang "${LOC:-en}"; }
 read W H < <(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')
+face() { adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; }   # back to the watch face
 swipe_up() { adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 300; }
 
 tap_text() {   # tap the first element whose text or description contains $1
@@ -43,13 +44,13 @@ adb shell settings put system screen_off_timeout 1800000
 adb shell svc power stayon true
 adb shell input keyevent KEYCODE_WAKEUP
 sleep 30   # let the watch finish its first-boot screens
-adb shell input keyevent 4; adb shell input keyevent 3; sleep 3
+face
 shot 0-watch-face 1
 
 for LOC in en ar; do
   set_locale "$LOC"
   adb shell getprop persist.sys.locale
-  adb shell input keyevent KEYCODE_WAKEUP; adb shell input keyevent 3; sleep 3
+  face
   demo clear; sleep 1
 
   # A place with several notes (Supermarket: bread, milk, eggs).
@@ -57,28 +58,31 @@ for LOC in en ar; do
   shot "$LOC-1-arrives" 1
   shot "$LOC-2-arrives-later" 4
   case "$LOC" in ar) T="السوبرماركت";; *) T="Supermarket";; esac
+  face; swipe_up; shot "$LOC-2b-in-list" 2
   tap_text "$T"
   shot "$LOC-3-open" 3
   swipe_up; shot "$LOC-4-scrolled" 2
   swipe_up; shot "$LOC-5-buttons" 2
   swipe_up; shot "$LOC-6-end" 2
-  adb shell input keyevent 4; adb shell input keyevent 4; adb shell input keyevent 3; sleep 2
+  face
 
   # A place with one note.
   demo clear; sleep 1
   demo single
   shot "$LOC-7-single-arrives" 2
   case "$LOC" in ar) T="الصيدلية";; *) T="Pharmacy";; esac
+  face; swipe_up
   tap_text "$T"
   shot "$LOC-8-single-open" 3
   swipe_up; shot "$LOC-9-single-buttons" 2
-  adb shell input keyevent 4; adb shell input keyevent 4; adb shell input keyevent 3; sleep 2
+  face
 
   # The notification list (swipe up from the watch face).
-  demo list; sleep 3
-  adb shell input keyevent 4; adb shell input keyevent 3; sleep 2
+  demo list; sleep 6
+  face
   swipe_up; shot "$LOC-10-list" 3
-  adb shell input keyevent 3; sleep 2
+  adb shell dumpsys notification --noredact | grep -A3 "pkg=com.fakarni" | head -20
+  face
 done
 
 adb logcat -d -s Fakarni:V AndroidRuntime:E > "$OUT/log.txt" || true
