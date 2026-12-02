@@ -89,6 +89,8 @@
     <string name="you">أنت</string>
     <string name="mark_as_read">تعليم كمقروء</string>
     <string name="reply">ردّ</string>
+    <string name="done">تمّ</string>
+    <string name="remind_later">ذكّرني لاحقًا</string>
     <string name="test_title">تذكير تجريبي</string>
     <string name="test_note">الإشعارات تعمل على هذا الهاتف.</string>
     <string name="channel_nearby">التتبّع القريب</string>

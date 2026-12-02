@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="demo_list_title">Supermarché</string>
+    <string name="demo_item_1">Pain</string>
+    <string name="demo_item_2">Lait</string>
+    <string name="demo_item_3">Œufs</string>
+    <string name="demo_single_title">Pharmacie</string>
+    <string name="demo_single_note">Récupérer l\'ordonnance</string>
+</resources>

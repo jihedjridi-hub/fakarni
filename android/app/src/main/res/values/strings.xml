@@ -85,6 +85,8 @@
     <string name="you">You</string>
     <string name="mark_as_read">Mark as read</string>
     <string name="reply">Reply</string>
+    <string name="done">Done</string>
+    <string name="remind_later">Remind me later</string>
     <string name="test_title">Test reminder</string>
     <string name="test_note">Notifications work on this phone.</string>
     <string name="channel_nearby">Nearby tracking</string>
