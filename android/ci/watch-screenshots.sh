@@ -14,11 +14,12 @@ read W H < <(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')
 face() {   # back to the (awake) watch face
   # (the Back button on a watch face opens the app list, so turn the screen off and on instead)
   adb shell input keyevent KEYCODE_SLEEP; sleep 2
-  adb shell input keyevent KEYCODE_WAKEUP; sleep 5
+  adb shell input keyevent KEYCODE_WAKEUP; sleep 3
+  adb shell input tap $((W/2)) $((H/2)); sleep 3   # a tap leaves the dim "ambient" face
 }
 open_list() {   # swipe up from the watch face until the notification list shows
   for i in 1 2 3 4; do
-    adb shell input swipe $((W/2)) $((H-10)) $((W/2)) $((H/3)) 250; sleep 3
+    adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 300; sleep 3
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb shell cat /sdcard/ui.xml | grep -q 'content-desc="Notifications"' && return 0
     face
