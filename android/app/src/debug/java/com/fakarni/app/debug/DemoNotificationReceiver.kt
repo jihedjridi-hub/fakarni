@@ -3,6 +3,8 @@ package com.fakarni.app.debug
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import java.util.Locale
 import androidx.core.app.NotificationManagerCompat
 import com.fakarni.app.R
 import com.fakarni.app.data.ChecklistItem
@@ -14,9 +16,15 @@ import com.fakarni.app.geo.Notifications
  * screenshot run can capture it on a watch:
  *   adb shell am broadcast -a com.fakarni.app.DEMO_NOTIFICATION -p com.fakarni.app --es kind list
  * kind = "list" (a place with several notes), "single" (one note) or "clear" (remove them).
+ * Optional --es lang ar|fr|en shows it in that language.
  */
 class DemoNotificationReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(appContext: Context, intent: Intent) {
+        val lang = intent.getStringExtra("lang")
+        val context = if (lang.isNullOrBlank()) appContext else appContext.createConfigurationContext(
+            Configuration(appContext.resources.configuration).apply {
+                setLocale(Locale.forLanguageTag(if (lang == "ar") "ar-u-nu-latn" else lang))
+            })
         if (intent.getStringExtra("kind") == "clear") {
             NotificationManagerCompat.from(context).cancelAll(); return
         }

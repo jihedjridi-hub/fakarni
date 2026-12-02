@@ -9,7 +9,7 @@ APK=app/build/outputs/apk/debug/app-debug.apk
 PKG=com.fakarni.app
 
 shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1; echo "saved $1"; }
-demo() { adb shell am broadcast -a com.fakarni.app.DEMO_NOTIFICATION -p $PKG --es kind "$1"; }
+demo() { adb shell am broadcast -a com.fakarni.app.DEMO_NOTIFICATION -p $PKG --es kind "$1" --es lang "${LOC:-en}"; }
 read W H < <(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')
 swipe_up() { adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 300; }
 

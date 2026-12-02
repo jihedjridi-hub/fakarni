@@ -9,8 +9,9 @@ on:
       - 'android/ci/watch-screenshots.sh'
       - '.github/workflows/android-watch-screenshots.yml'
       - 'android/app/src/main/java/com/fakarni/app/geo/Notifications.kt'
+      - 'android/app/src/debug/**'
 permissions:
-  contents: read
+  contents: write
 jobs:
   watch:
     runs-on: ubuntu-latest
@@ -46,3 +47,11 @@ jobs:
         with:
           name: watch-screenshots
           path: android/screenshots/watch/
+      - name: Save screenshots to the "screenshots-watch" branch
+        if: always()
+        working-directory: android/screenshots/watch
+        run: |
+          git init -q -b screenshots-watch
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Watch screenshots from run ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:screenshots-watch
