@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="demo_list_title">السوبرماركت</string>
+    <string name="demo_item_1">خبز</string>
+    <string name="demo_item_2">حليب</string>
+    <string name="demo_item_3">بيض</string>
+    <string name="demo_single_title">الصيدلية</string>
+    <string name="demo_single_note">استلام الوصفة الطبية</string>
+</resources>

@@ -77,16 +77,15 @@ object Notifications {
         val me = Person.Builder().setName(context.getString(R.string.you)).build()
         val sender = Person.Builder().setName(r.title).setKey("fakarni:${r.id}")
             .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher)).build()
+        // The place name as the title, so the watch's full view and the car card say where.
         val style = NotificationCompat.MessagingStyle(me)
-            .setConversationTitle("Fakarni")
+            .setConversationTitle(r.title.ifBlank { "Fakarni" })
 
-        val now = System.currentTimeMillis()
-        if (open.isEmpty()) style.addMessage(text, now, sender)
-        else {
-            // One message per note, so the car screen and Assistant list them all.
-            if (r.note.isNotBlank()) style.addMessage(r.note, now, sender)
-            open.forEachIndexed { i, t -> style.addMessage("• $t", now + i + 1, sender) }
-        }
+        // All notes in one message, one per line: watch lists and car cards preview only the
+        // latest message, so separate messages would show just the last note ("• Eggs").
+        val body = if (open.isEmpty()) text
+            else (listOfNotNull(r.note.ifBlank { null }) + open.map { "• $it" }).joinToString("\n")
+        style.addMessage(body, System.currentTimeMillis(), sender)
 
         val markRead = NotificationCompat.Action.Builder(
             R.drawable.ic_notification, context.getString(R.string.mark_as_read),
@@ -101,6 +100,23 @@ object Notifications {
             .setShowsUserInterface(false)
             .addRemoteInput(RemoteInput.Builder(ReminderActionReceiver.KEY_REPLY).setLabel(context.getString(R.string.reply)).build())
             .build()
+
+        // Remind me later: a one-tap snooze, so nobody has to type or say "snooze".
+        val snooze = NotificationCompat.Action.Builder(
+            R.drawable.ic_snooze, context.getString(R.string.remind_later),
+            ReminderActionReceiver.pending(context, ReminderActionReceiver.SNOOZE, r.id, notifId, mutable = false),
+        ).setShowsUserInterface(false).build()
+
+        // Watch (Wear OS): the notification is mirrored from the phone automatically. These
+        // replace the phone buttons there with two big, one-tap ones: Done and Remind me later.
+        val wearDone = NotificationCompat.Action.Builder(
+            R.drawable.ic_done, context.getString(R.string.done),
+            ReminderActionReceiver.pending(context, ReminderActionReceiver.MARK_READ, r.id, notifId, mutable = false),
+        ).setShowsUserInterface(false).build()
+        val wear = NotificationCompat.WearableExtender()
+            .addAction(wearDone)
+            .addAction(snooze)
+            .setContentIntentAvailableOffline(false)   // "open" means open the app on the phone
 
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
@@ -117,6 +133,8 @@ object Notifications {
             .setAutoCancel(true)
             .addAction(markRead)
             .addAction(reply)
+            .addAction(snooze)
+            .extend(wear)
             .build()
         NotificationManagerCompat.from(context).notify(notifId, n)
         if (!isLoud(context)) com.fakarni.app.data.EventLog.add("Reminders are set to quiet in phone settings")

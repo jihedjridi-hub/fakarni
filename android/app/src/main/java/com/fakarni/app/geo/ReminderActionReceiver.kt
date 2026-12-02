@@ -11,9 +11,9 @@ import com.fakarni.app.FakarniApp
 import com.fakarni.app.data.EventLog
 
 /**
- * Handles "Mark as read" and "Reply" on a reminder, from the phone or from Android Auto.
- * Replying "snooze" (or "later") reminds you again on your next visit; anything else
- * just dismisses it.
+ * Handles "Mark as read" / "Done", "Remind me later" and "Reply" on a reminder, from the
+ * phone, a Wear OS watch or Android Auto. "Remind me later" (or replying "snooze"/"later")
+ * reminds you again on your next visit; anything else just dismisses it.
  */
 class ReminderActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -23,23 +23,27 @@ class ReminderActionReceiver : BroadcastReceiver() {
         val title = app.store.get(id)?.title ?: "reminder"
         when (intent.action) {
             MARK_READ -> EventLog.add("\"$title\" marked as read")
+            SNOOZE -> snooze(app, id, title)
             REPLY -> {
                 val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(KEY_REPLY)?.toString().orEmpty()
                 EventLog.add("Replied to \"$title\": $text")
-                if (text.contains("snooze", true) || text.contains("later", true)) {
-                    app.store.get(id)?.let { app.store.save(it.copy(enabled = true, lastFiredAtMillis = null)) }
-                    app.trigger.forget(id)
-                    app.geofences.sync(app.store.all())
-                    EventLog.add("\"$title\" will remind you again next visit")
-                }
+                if (text.contains("snooze", true) || text.contains("later", true)) snooze(app, id, title)
             }
         }
         NotificationManagerCompat.from(context).cancel(notifId)
     }
 
+    private fun snooze(app: FakarniApp, id: String, title: String) {
+        app.store.get(id)?.let { app.store.save(it.copy(enabled = true, lastFiredAtMillis = null)) }
+        app.trigger.forget(id)
+        app.geofences.sync(app.store.all())
+        EventLog.add("\"$title\" will remind you again next visit")
+    }
+
     companion object {
         const val MARK_READ = "com.fakarni.app.MARK_READ"
         const val REPLY = "com.fakarni.app.REPLY"
+        const val SNOOZE = "com.fakarni.app.SNOOZE"
         const val KEY_REPLY = "reply_text"
         private const val EXTRA_ID = "id"
         private const val EXTRA_NOTIF = "notif"

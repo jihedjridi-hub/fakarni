@@ -86,6 +86,8 @@
     <string name="you">Vous</string>
     <string name="mark_as_read">Marquer comme lu</string>
     <string name="reply">Répondre</string>
+    <string name="done">Fait</string>
+    <string name="remind_later">Me le rappeler plus tard</string>
     <string name="test_title">Rappel de test</string>
     <string name="test_note">Les notifications fonctionnent sur ce téléphone.</string>
     <string name="channel_nearby">Suivi à proximité</string>
