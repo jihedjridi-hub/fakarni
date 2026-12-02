@@ -12,9 +12,9 @@ shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; adb shell u
 demo() { adb shell am broadcast -f 0x20 -n $PKG/.debug.DemoNotificationReceiver -a com.fakarni.app.DEMO_NOTIFICATION --es kind "$1" --es lang "${LOC:-en}"; }
 read W H < <(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')
 face() {   # back to the (awake) watch face
-  adb shell input keyevent KEYCODE_WAKEUP; sleep 1
-  for i in 1 2 3 4; do adb shell input keyevent 4; sleep 1; done
-  sleep 2
+  # (the Back button on a watch face opens the app list, so turn the screen off and on instead)
+  adb shell input keyevent KEYCODE_SLEEP; sleep 2
+  adb shell input keyevent KEYCODE_WAKEUP; sleep 5
 }
 open_list() {   # swipe up from the watch face until the notification list shows
   for i in 1 2 3 4; do
