@@ -106,7 +106,15 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
                 if (loc != null) camera.position = CameraPosition.fromLatLngZoom(LatLng(loc.latitude, loc.longitude), 15f)
             }
             client.lastLocation.addOnSuccessListener(center)
-            client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null).addOnSuccessListener(center)
+            client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null).addOnSuccessListener { loc ->
+                if (loc != null) center(loc)
+                else {
+                    // No fix yet (fresh install, GPS just switched on): wait for the first one.
+                    val req = com.google.android.gms.location.LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1000L)
+                        .setMaxUpdates(1).setDurationMillis(60_000L).build()
+                    client.requestLocationUpdates(req, { l: android.location.Location -> center(l) }, android.os.Looper.getMainLooper())
+                }
+            }
         }
     }
 
@@ -137,6 +145,21 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
         LocationServices.getFusedLocationProviderClient(context)
             .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
             .addOnSuccessListener { loc -> if (loc != null) onPlace(LatLng(loc.latitude, loc.longitude)) }
+    }
+
+    // "Locate me" button: fly the map back to where the user is.
+    val centerOnMe: () -> Unit = {
+        if (!perms.anyLocation) perms.requestForeground()
+        else {
+            val client = LocationServices.getFusedLocationProviderClient(context)
+            val go: (android.location.Location?) -> Unit = { loc ->
+                if (loc != null) scope.launch {
+                    camera.animate(CameraUpdateFactory.newLatLngZoom(LatLng(loc.latitude, loc.longitude), max(camera.position.zoom, 15f)), 600)
+                }
+            }
+            client.lastLocation.addOnSuccessListener(go)
+            client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null).addOnSuccessListener(go)
+        }
     }
 
     // Search: our own search screen, then fly there and start a circle.
@@ -236,6 +259,13 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
                 )
             }
             if (draftCenter == null) {
+              Column(horizontalAlignment = Alignment.End) {
+                SmallFloatingActionButton(
+                    onClick = centerOnMe,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ) { Icon(Icons.Filled.GpsFixed, contentDescription = stringResource(R.string.locate_me)) }
+                Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f), shadowElevation = 3.dp) {
                         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -253,6 +283,7 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
                         )
                     }
                 }
+              }
             }
         }
     }
