@@ -1,0 +1,2 @@
+--------- beginning of main
+12-03 16:18:24.936  3192  3192 I Fakarni : Live watcher started
