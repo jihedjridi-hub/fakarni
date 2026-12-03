@@ -9,6 +9,7 @@
     <string name="language">Language</string>
     <string name="language_system">Phone language</string>
     <string name="add_here">Add here</string>
+    <string name="locate_me">Show my location</string>
     <string name="hint_tap_map">Tap the map to add a place</string>
     <string name="steps_left">%1$s  ·  %2$s steps left</string>
     <string name="how_big">How big is the area?</string>

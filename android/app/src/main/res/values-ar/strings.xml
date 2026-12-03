@@ -9,6 +9,7 @@
     <string name="language">اللغة</string>
     <string name="language_system">لغة الهاتف</string>
     <string name="add_here">أضف هنا</string>
+    <string name="locate_me">أظهر موقعي</string>
     <string name="hint_tap_map">المس الخريطة لإضافة مكان</string>
     <string name="steps_left">%1$s  ·  بقيت %2$s خطوات</string>
     <string name="how_big">ما حجم المنطقة؟</string>

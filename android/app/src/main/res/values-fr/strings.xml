@@ -9,6 +9,7 @@
     <string name="language">Langue</string>
     <string name="language_system">Langue du téléphone</string>
     <string name="add_here">Ajouter ici</string>
+    <string name="locate_me">Afficher ma position</string>
     <string name="hint_tap_map">Touchez la carte pour ajouter un lieu</string>
     <string name="steps_left">%1$s  ·  encore %2$s étapes</string>
     <string name="how_big">Quelle taille pour la zone ?</string>
