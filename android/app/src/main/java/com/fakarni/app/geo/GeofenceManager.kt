@@ -56,6 +56,42 @@ class GeofenceManager(private val context: Context) {
     private fun granted(p: String) =
         ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
 
+    private val prefs = context.getSharedPreferences("geofences", Context.MODE_PRIVATE)
+
+    /**
+     * Where close tracking last paused because you weren't moving (inside an approach ring).
+     * A small circle around that spot is watched so close tracking starts again as soon as
+     * you leave it, e.g. when you drive off. Without it, starting a drive from inside an
+     * approach ring never woke close tracking (you never "entered" the ring again).
+     */
+    private fun movedFence(): Pair<Double, Double>? =
+        if (prefs.contains("moved_lat")) Pair(
+            java.lang.Double.longBitsToDouble(prefs.getLong("moved_lat", 0)),
+            java.lang.Double.longBitsToDouble(prefs.getLong("moved_lng", 0))) else null
+
+    @SuppressLint("MissingPermission")
+    fun watchForMoving(lat: Double, lng: Double) {
+        prefs.edit().putLong("moved_lat", lat.toRawBits()).putLong("moved_lng", lng.toRawBits()).apply()
+        addMovedFence(lat, lng)
+    }
+
+    fun stopWatchingForMoving() {
+        if (!prefs.contains("moved_lat")) return
+        prefs.edit().remove("moved_lat").remove("moved_lng").apply()
+        client.removeGeofences(listOf(MOVED_ID))
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun addMovedFence(lat: Double, lng: Double) {
+        if (!hasForegroundLocation() || !hasBackgroundLocation()) return
+        val request = GeofencingRequest.Builder()
+            .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_EXIT) // already gone counts
+            .addGeofence(fence(MOVED_ID, lat, lng, MOVED_METERS, Geofence.GEOFENCE_TRANSITION_EXIT))
+            .build()
+        client.addGeofences(request, pendingIntent)
+            .addOnFailureListener { Log.w("Fakarni", "Could not add moved fence", it) }
+    }
+
     private var syncing = false
     private var pending: List<Reminder>? = null
     private var retried = false
@@ -96,6 +132,7 @@ class GeofenceManager(private val context: Context) {
         val active = reminders.filter { it.enabled }.take(MAX_REMINDERS)
         client.removeGeofences(pendingIntent).addOnCompleteListener {
             if (active.isEmpty()) {
+                stopWatchingForMoving()
                 _status.value = WatchStatus(WatchStatus.Kind.NONE_ON)
                 finished(); return@addOnCompleteListener
             }
@@ -114,6 +151,7 @@ class GeofenceManager(private val context: Context) {
                 .build()
             client.addGeofences(request, pendingIntent)
                 .addOnSuccessListener {
+                    movedFence()?.let { (lat, lng) -> addMovedFence(lat, lng) }
                     setStatus(WatchStatus(WatchStatus.Kind.WATCHING, active.size), "Watching ${active.size} place(s)")
                     finished()
                 }
@@ -142,10 +180,18 @@ class GeofenceManager(private val context: Context) {
         .build()
 
     companion object {
-        /** Android allows 100 geofences per app; each reminder uses 2. */
-        const val MAX_REMINDERS = 50
-        const val APPROACH_METERS = 1500.0
+        /** Android allows 100 geofences per app; each reminder uses 2, plus 1 "moved" circle. */
+        const val MAX_REMINDERS = 49
+        /**
+         * How far before a circle close tracking wakes up. Android can deliver this "approach"
+         * event a minute or two late in the background; 3 km still leaves over 3 minutes at
+         * 50 km/h (it was 1.5 km, which a late event could eat up entirely).
+         */
+        const val APPROACH_METERS = 3000.0
         const val APPROACH_PREFIX = "approach:"
+        /** The small "you started moving" circle (see [watchForMoving]). Not a reminder. */
+        const val MOVED_ID = "moved"
+        const val MOVED_METERS = 150.0
     }
 }
 
