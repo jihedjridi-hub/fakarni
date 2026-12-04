@@ -25,8 +25,11 @@ class PermissionState(
     /** Precise or approximate (enough for the blue dot on the map). */
     val anyLocation: Boolean,
     val background: Boolean,
+    /** Physical activity: lets close tracking run while you drive (see DriveDetector). */
+    val activity: Boolean,
     val requestForeground: () -> Unit,
     val requestBackground: () -> Unit,
+    val requestActivity: () -> Unit,
 )
 
 @Composable
@@ -36,6 +39,7 @@ fun rememberPermissionState(geofences: GeofenceManager, onChanged: () -> Unit): 
 
     val fgLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
     val bgLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
+    val activityLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
 
     // Re-check when the user comes back from the settings screen.
     LifecycleResumeEffect(Unit) { tick++; onPauseOrDispose { } }
@@ -51,13 +55,19 @@ fun rememberPermissionState(geofences: GeofenceManager, onChanged: () -> Unit): 
     val foreground = remember(tick) { geofences.hasForegroundLocation() }
     val anyLocation = remember(tick) { geofences.hasAnyLocation() }
     val background = remember(tick) { geofences.hasBackgroundLocation() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val activity = remember(tick) { com.fakarni.app.geo.DriveDetector.hasPermission(context) }
     return PermissionState(
         foreground = foreground,
         anyLocation = anyLocation,
         background = background,
+        activity = activity,
         requestForeground = { fgLauncher.launch(fgPerms) },
         requestBackground = {
             if (Build.VERSION.SDK_INT >= 29) bgLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        },
+        requestActivity = {
+            if (Build.VERSION.SDK_INT >= 29) activityLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
         },
     )
 }

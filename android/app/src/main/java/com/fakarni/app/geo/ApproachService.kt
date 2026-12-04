@@ -35,6 +35,16 @@ import com.google.android.gms.location.Priority
  * [MotionPredictor] to notify just before you arrive. It stops by itself once you're
  * away from all circles, so the battery cost stays small. Android requires a visible
  * notification while it runs.
+ *
+ * If you stop moving near a circle (at home, parked) it pauses and leaves a small
+ * "moved" circle around you ([GeofenceManager.watchForMoving]); leaving that circle starts
+ * it again. Before, it simply gave up after 45 minutes, and a drive started from inside
+ * the approach ring was then never tracked, so a small zone could be driven through
+ * without any reminder.
+ *
+ * It also runs for the whole time you're driving ([DriveDetector]), because the approach
+ * event alone can come too late at 80-90 km/h. Far from every circle it checks only every
+ * 15 seconds with low-power location, and speeds up as you get closer.
  */
 class ApproachService : Service() {
     private val app get() = application as FakarniApp
@@ -42,6 +52,20 @@ class ApproachService : Service() {
     private var last: Location? = null
     private var farSince: Long? = null
     private var startedAt = 0L
+    /** Where you were when you last moved more than [STILL_METERS], and when. */
+    private var anchor: Location? = null
+    private var anchorAt = 0L
+    /** You're in a car or on a bike (from [DriveDetector]): keep going even far from circles. */
+    private var driving = false
+    private var tier: Tier? = null
+    private var shownNear: Boolean? = null
+
+    /** How closely we follow GPS, by distance to the nearest circle's edge. */
+    private enum class Tier(val priority: Int, val intervalMs: Long) {
+        CLOSE(Priority.PRIORITY_HIGH_ACCURACY, 1_000),        // within the approach distance
+        MEDIUM(Priority.PRIORITY_HIGH_ACCURACY, 5_000),       // within 12 km
+        FAR(Priority.PRIORITY_BALANCED_POWER_ACCURACY, 15_000),
+    }
 
     private val callback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
@@ -53,21 +77,25 @@ class ApproachService : Service() {
 
     @SuppressLint("MissingPermission")
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.getBooleanExtra(EXTRA_DRIVING, false) == true) { driving = true; anchor = null }
         if (startedAt == 0L) {
             startedAt = System.currentTimeMillis()
             val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
             try {
-                ServiceCompat.startForeground(this, NOTIF_ID, buildNotification(), type)
+                shownNear = !driving
+                ServiceCompat.startForeground(this, NOTIF_ID, buildNotification(near = !driving), type)
             } catch (e: Exception) {
                 com.fakarni.app.data.EventLog.add("Could not start close tracking: ${e.javaClass.simpleName}")
                 stopSelf(); return START_NOT_STICKY
             }
-            val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1_000)
-                .setMinUpdateIntervalMillis(1_000).build()
-            client.requestLocationUpdates(req, callback, Looper.getMainLooper())
+            instance = this
+            setTier(Tier.CLOSE)   // until the first fix tells us how far the circles are
+            app.geofences.stopWatchingForMoving()
             com.fakarni.app.data.EventLog.add("Close tracking started")
         }
-        return START_NOT_STICKY
+        // If Android has to stop it (low memory), bring it back: being killed mid-drive is
+        // exactly when a reminder would be missed.
+        return START_STICKY
     }
 
     private fun onFix(loc: Location) {
@@ -94,23 +122,63 @@ class ApproachService : Service() {
         }
         app.trigger.onLeft(MotionPredictor.circlesClearlyOutside(fix, enabled), "close tracking")
 
-        // Stop when no switched-on circle is near, for 2 minutes, or after 45 minutes total.
-        val near = app.store.all().any {
-            it.enabled && MotionPredictor.distanceMeters(loc.latitude, loc.longitude, it.lat, it.lng) <=
-                it.radius + GeofenceManager.APPROACH_METERS + 300
+        if (enabled.isEmpty()) { stopSelf(); return }
+        // Distance to the nearest circle's edge decides how closely we follow GPS.
+        val edge = enabled.minOf {
+            MotionPredictor.distanceMeters(loc.latitude, loc.longitude, it.lat, it.lng) - it.radius
         }
+        val near = edge <= GeofenceManager.APPROACH_METERS + 300
+        setTier(when {
+            edge <= GeofenceManager.APPROACH_METERS + 300 -> Tier.CLOSE
+            edge <= 12_000 -> Tier.MEDIUM
+            else -> Tier.FAR
+        })
+        if (shownNear != near) {
+            shownNear = near
+            getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification(near))
+        }
+
+        // Not driving and no switched-on circle near, for 2 minutes: the approach ring wakes us again.
         val now = System.currentTimeMillis()
-        farSince = if (near) null else (farSince ?: now)
-        if ((farSince != null && now - farSince!! > 2 * 60_000) || now - startedAt > 45 * 60_000) stopSelf()
+        farSince = if (near || driving) null else (farSince ?: now)
+        if (farSince != null && now - farSince!! > 2 * 60_000) { stopSelf(); return }
+
+        // Not moving for a while: pause, and start again once you move. While driving (a
+        // traffic jam, a red light) we wait longer, since "driving" won't be reported again.
+        val a = anchor
+        if (a == null || a.distanceTo(loc).toDouble() > maxOf(STILL_METERS, loc.accuracy.toDouble()) || speed >= MotionPredictor.WALKING_SPEED) {
+            anchor = loc; anchorAt = now
+        } else if ((near || driving) && now - anchorAt > (if (driving) STILL_DRIVING_MILLIS else STILL_MILLIS)) {
+            app.geofences.watchForMoving(a.latitude, a.longitude)
+            com.fakarni.app.data.EventLog.add("Not moving: close tracking paused until you move")
+            stopSelf()
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun setTier(t: Tier) {
+        if (t == tier) return
+        tier = t
+        val req = LocationRequest.Builder(t.priority, t.intervalMs).setMinUpdateIntervalMillis(t.intervalMs).build()
+        runCatching { client.requestLocationUpdates(req, callback, Looper.getMainLooper()) }
+            .onFailure { com.fakarni.app.data.EventLog.add("Close tracking: no location (${it.javaClass.simpleName})") }
+    }
+
+    /** You got out of the car: from now on only stay on while near a circle. */
+    private fun onStoppedDriving() {
+        if (!driving) return
+        driving = false
+        com.fakarni.app.data.EventLog.add("Stopped driving")
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         client.removeLocationUpdates(callback)
         com.fakarni.app.data.EventLog.add("Close tracking stopped")
         super.onDestroy()
     }
 
-    private fun buildNotification(): Notification {
+    private fun buildNotification(near: Boolean): Notification {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.channel_nearby), NotificationManager.IMPORTANCE_LOW).apply {
@@ -122,7 +190,7 @@ class ApproachService : Service() {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ContextCompat.getColor(this, R.color.notif_accent))
-            .setContentTitle(getString(R.string.nearby_title))
+            .setContentTitle(getString(if (near) R.string.nearby_title else R.string.driving_title))
             .setContentText(getString(R.string.nearby_text))
             .setOngoing(true)
             .setContentIntent(open)
@@ -132,9 +200,23 @@ class ApproachService : Service() {
     companion object {
         private const val CHANNEL = "nearby"
         private const val NOTIF_ID = 42
+        /** Moving less than this (meters) counts as standing still. */
+        private const val STILL_METERS = 100.0
+        /** Standing still this long near a circle pauses close tracking. */
+        private const val STILL_MILLIS = 5 * 60_000L
+        /** While driving (traffic jam), standing still this long pauses it. */
+        private const val STILL_DRIVING_MILLIS = 20 * 60_000L
+        private const val EXTRA_DRIVING = "driving"
+        @Volatile private var instance: ApproachService? = null
 
-        fun start(context: Context) {
-            runCatching { ContextCompat.startForegroundService(context, Intent(context, ApproachService::class.java)) }
+        /** Called when you stop driving; does nothing if close tracking isn't running. */
+        fun stoppedDriving(context: Context) {
+            android.os.Handler(Looper.getMainLooper()).post { instance?.onStoppedDriving() }
+        }
+
+        fun start(context: Context, driving: Boolean = false) {
+            runCatching { ContextCompat.startForegroundService(context,
+                Intent(context, ApproachService::class.java).putExtra(EXTRA_DRIVING, driving)) }
                 .onFailure { com.fakarni.app.data.EventLog.add("Could not start close tracking: ${it.javaClass.simpleName}") }
         }
     }
