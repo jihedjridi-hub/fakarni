@@ -131,6 +131,7 @@ class GeofenceManager(private val context: Context) {
         }
         val active = reminders.filter { it.enabled }.take(MAX_REMINDERS)
         client.removeGeofences(pendingIntent).addOnCompleteListener {
+            DriveDetector.update(context, active.isNotEmpty())
             if (active.isEmpty()) {
                 stopWatchingForMoving()
                 _status.value = WatchStatus(WatchStatus.Kind.NONE_ON)
