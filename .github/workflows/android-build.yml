@@ -4,6 +4,11 @@ name: Android build
 on:
   push:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Also publish this build as the "latest" release (to try a branch before it is merged)'
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -26,15 +31,18 @@ jobs:
           chmod +x gradlew
           ./gradlew testReleaseUnitTest assembleRelease --stacktrace
           cp app/build/outputs/apk/release/app-release.apk fakarni.apk
+          cp wear/build/outputs/apk/release/wear-release.apk fakarni-watch.apk
       - uses: actions/upload-artifact@v4
         with:
           name: fakarni-apk
-          path: android/fakarni.apk
+          path: |
+            android/fakarni.apk
+            android/fakarni-watch.apk
       - name: Publish as "latest" release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest fakarni.apk --prerelease --title "Latest build (#${{ github.run_number }})" \
-            --notes "Built from ${GITHUB_SHA::7}. Open this page on your Android phone and tap fakarni.apk to install."
+          gh release create latest fakarni.apk fakarni-watch.apk --prerelease --title "Latest build (#${{ github.run_number }})" \
+            --notes "Built from ${GITHUB_SHA::7}. Open this page on your Android phone and tap fakarni.apk to install. fakarni-watch.apk is the optional Wear OS watch app (urgent alarms on the watch); install it on the watch from the same build."

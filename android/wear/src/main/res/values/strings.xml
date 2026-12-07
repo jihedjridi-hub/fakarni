@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fakarni</string>
+    <string name="urgent_reminder">Urgent reminder</string>
+    <string name="alarm_dismiss">Dismiss</string>
+    <string name="alarm_snooze">Snooze %1$s min</string>
+    <string name="channel_urgent">Urgent reminders (alarm)</string>
+    <string name="channel_urgent_desc">Rings like an alarm clock until you dismiss it</string>
+    <string name="ready_title">Fakarni is ready</string>
+    <string name="ready_text">Urgent reminders will ring here like an alarm.</string>
+</resources>

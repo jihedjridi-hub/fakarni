@@ -6,6 +6,7 @@
 set -u
 OUT=screenshots/watch; mkdir -p "$OUT"
 APK=app/build/outputs/apk/debug/app-debug.apk
+WEAR_APK=wear/build/outputs/apk/debug/wear-debug.apk
 PKG=com.fakarni.app
 
 shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1; echo "saved $1"; }
@@ -92,11 +93,49 @@ for LOC in en ar; do
   swipe_up; shot "$LOC-9-single-buttons" 2
   face
 
+  # An urgent reminder ringing like an alarm, with Dismiss / Snooze.
+  demo clear; sleep 1
+  demo alarm
+  shot "$LOC-11-alarm-arrives" 3
+  case "$LOC" in ar) T="السوبرماركت";; *) T="Supermarket";; esac
+  face; open_list
+  tap_text "$T"
+  shot "$LOC-12-alarm-open" 3
+  swipe_up; shot "$LOC-13-alarm-buttons" 2
+  demo clear; face
+
   # The notification list (swipe up from the watch face).
   demo list; sleep 6
   face
   open_list; shot "$LOC-10-list" 1
   adb shell dumpsys notification --noredact | grep -A3 "pkg=com.fakarni" | head -20
+  face
+done
+
+# The Fakarni watch app (android/wear) ringing an urgent reminder as a real alarm.
+# It has the same package name, so it replaces the phone app used above.
+adb install -r -g "$WEAR_APK"; adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+for LOC in en ar; do
+  set_locale "$LOC"
+  # Like a real watch on the wrist: the screen is off (or dim) when the alarm comes in.
+  adb shell input keyevent KEYCODE_SLEEP; sleep 3
+  adb shell am broadcast -f 0x20 -n $PKG/com.fakarni.app.wear.DemoAlarmReceiver -a com.fakarni.app.DEMO_ALARM --es lang "$LOC"
+  sleep 6
+  shot "$LOC-14-watch-alarm" 1
+  adb shell input keyevent KEYCODE_WAKEUP; shot "$LOC-14b-watch-alarm-awake" 3
+  if ! adb shell dumpsys activity activities | grep -q "ResumedActivity.*WatchAlarmActivity"; then
+    # The emulator watch counts as "off the wrist", so Wear OS doesn't pop the alarm up
+    # by itself (on a worn watch it does). Open it from the notification list instead.
+    echo "alarm page not opened by itself (emulator is off-body); opening it from the notification"
+    face; open_list
+    tap_text "$( [ "$LOC" = ar ] && echo الصيدلية || echo Pharmacy )"
+    shot "$LOC-14c-watch-alarm-notification" 3
+    adb shell am start -n $PKG/com.fakarni.app.wear.WatchAlarmActivity --es id demo
+  fi
+  shot "$LOC-14d-watch-alarm-page" 4
+  swipe_up; shot "$LOC-15-watch-alarm-buttons" 2
+  adb shell dumpsys activity activities | grep -m3 "WatchAlarmActivity" || echo "alarm page not on screen"
+  adb shell am broadcast -f 0x20 -n $PKG/com.fakarni.app.wear.DemoAlarmReceiver -a com.fakarni.app.DEMO_ALARM --es kind stop
   face
 done
 

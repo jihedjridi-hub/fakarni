@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_bg">#111111</color>
+    <!-- Notification accent (app name, small-icon badge, buttons). The logo's yellow #F5C518,
+         darkened so it stays readable on a white notification shade; Android lightens it in dark mode. -->
+    <color name="notif_accent">#B38600</color>
+</resources>

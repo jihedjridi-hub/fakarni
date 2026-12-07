@@ -1,6 +1,7 @@
 package com.fakarni.app.geo
 
 import android.content.Context
+import com.fakarni.app.alarm.Alarm
 import com.fakarni.app.data.EventLog
 import com.fakarni.app.data.ReminderStore
 
@@ -37,8 +38,8 @@ class ReminderTrigger(
                 if (blockedLogged.add(id)) EventLog.add("In \"${r.title}\" ($source), but its time rules don't allow it now")
                 continue
             }
-            Notifications.show(context, r)
-            EventLog.add("In \"${r.title}\" ($source): reminder shown")
+            if (r.urgent) Alarm.ring(context, r) else Notifications.show(context, r)
+            EventLog.add("In \"${r.title}\" ($source): ${if (r.urgent) "alarm rang" else "reminder shown"}")
             store.markFired(r.id)
             done += id
             blockedLogged -= id

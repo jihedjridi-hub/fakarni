@@ -78,16 +78,19 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
     var batteryOk by remember { mutableStateOf(geofences.isBatteryUnrestricted()) }
     var notificationsOk by remember { mutableStateOf(geofences.hasNotifications()) }
     var loudOk by remember { mutableStateOf(Notifications.isLoud(context)) }
+    var fullScreenOk by remember { mutableStateOf(com.fakarni.app.alarm.Alarm.canShowFullScreen(context)) }
     LifecycleResumeEffect(Unit) {
         batteryOk = geofences.isBatteryUnrestricted()
         notificationsOk = geofences.hasNotifications()
         loudOk = Notifications.isLoud(context)
+        fullScreenOk = com.fakarni.app.alarm.Alarm.canShowFullScreen(context)
         onPauseOrDispose { }
     }
 
     var draftCenter by remember { mutableStateOf<LatLng?>(null) }
     var draftRadius by remember { mutableDoubleStateOf(150.0) }
     var draftTitle by remember { mutableStateOf("") }
+    var draftUrgent by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Reminder?>(null) }
     var showList by remember { mutableStateOf(false) }
 
@@ -147,6 +150,7 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
         else if (!perms.background) add(SetupStep(Icons.Filled.LocationOn, stringResource(R.string.setup_always_title), stringResource(R.string.setup_always_detail), stringResource(R.string.action_open), perms.requestBackground))
         if (!notificationsOk) add(SetupStep(Icons.Filled.NotificationsOff, stringResource(R.string.setup_notif_title), stringResource(R.string.setup_notif_detail), stringResource(R.string.action_open)) { openAppSettings(context) })
         else if (!loudOk) add(SetupStep(Icons.Filled.VolumeOff, stringResource(R.string.setup_loud_title), stringResource(R.string.setup_loud_detail), stringResource(R.string.action_open)) { Notifications.openChannelSettings(context) })
+        if (!fullScreenOk && reminders.any { it.urgent && it.enabled }) add(SetupStep(Icons.Filled.Alarm, stringResource(R.string.setup_fullscreen_title), stringResource(R.string.setup_fullscreen_detail), stringResource(R.string.action_allow)) { com.fakarni.app.alarm.Alarm.openFullScreenSettings(context) })
         if (!batteryOk) add(SetupStep(Icons.Filled.BatteryAlert, stringResource(R.string.setup_battery_title), stringResource(R.string.setup_battery_detail), stringResource(R.string.action_open)) { requestBatteryUnrestricted(context) })
     }
 
@@ -216,17 +220,18 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
             ) {
                 QuickCard(
                     title = draftTitle, onTitle = { draftTitle = it },
+                    urgent = draftUrgent, onUrgent = { draftUrgent = it },
                     radius = draftRadius, onRadius = { draftRadius = it },
-                    onCancel = { draftCenter = null; draftTitle = "" },
+                    onCancel = { draftCenter = null; draftTitle = ""; draftUrgent = false },
                     onMore = {
                         val c = draftCenter ?: return@QuickCard
-                        editing = Reminder(lat = c.latitude, lng = c.longitude, radius = draftRadius, title = draftTitle.trim())
+                        editing = Reminder(lat = c.latitude, lng = c.longitude, radius = draftRadius, title = draftTitle.trim(), urgent = draftUrgent)
                     },
                     onSave = {
                         val c = draftCenter ?: return@QuickCard
-                        val r = Reminder(lat = c.latitude, lng = c.longitude, radius = draftRadius, title = draftTitle.trim())
+                        val r = Reminder(lat = c.latitude, lng = c.longitude, radius = draftRadius, title = draftTitle.trim(), urgent = draftUrgent)
                         store.save(r); geofences.sync(store.all())
-                        draftCenter = null; draftTitle = ""
+                        draftCenter = null; draftTitle = ""; draftUrgent = false
                     },
                 )
             }
@@ -260,7 +265,7 @@ fun MapScreen(store: ReminderStore, geofences: GeofenceManager) {
             onSave = {
                 app.trigger.forget(it.id)
                 store.save(it); geofences.sync(store.all())
-                editing = null; draftCenter = null; draftTitle = ""
+                editing = null; draftCenter = null; draftTitle = ""; draftUrgent = false
             },
             onDelete = { store.delete(r.id); geofences.sync(store.all()); editing = null },
         )
@@ -360,6 +365,7 @@ private fun SetupCard(step: SetupStep, remaining: Int) {
 @Composable
 private fun QuickCard(
     title: String, onTitle: (String) -> Unit,
+    urgent: Boolean, onUrgent: (Boolean) -> Unit,
     radius: Double, onRadius: (Double) -> Unit,
     onCancel: () -> Unit, onMore: () -> Unit, onSave: () -> Unit,
 ) {
@@ -392,6 +398,7 @@ private fun QuickCard(
                 Spacer(Modifier.height(6.dp))
                 SizeChips(radius, onRadius)
             }
+            UrgentToggle(urgent, onUrgent, compact = true)
             TextButton(onClick = onMore, contentPadding = PaddingValues(horizontal = 0.dp)) {
                 Icon(Icons.Filled.Tune, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.more_options), style = MaterialTheme.typography.titleSmall)

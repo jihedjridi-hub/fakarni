@@ -108,4 +108,18 @@
     <string name="remind_me_here">Remind me here</string>
     <string name="what_example">e.g. Buy bread</string>
     <string name="more_options">Time &amp; repeat options</string>
+    <string name="urgent">Urgent</string>
+    <string name="urgent_option">Urgent: ring like an alarm</string>
+    <string name="urgent_detail">Loud alarm sound and a full-screen page, even when the phone is locked or on silent, until you stop it.</string>
+    <string name="urgent_dnd">Rings in Do Not Disturb too, as long as Alarms are allowed there (they are by default).</string>
+    <string name="try_alarm">Try it</string>
+    <string name="urgent_reminder">Urgent reminder</string>
+    <string name="alarm_dismiss">Dismiss</string>
+    <string name="alarm_snooze">Snooze %1$s min</string>
+    <string name="channel_urgent">Urgent reminders (alarm)</string>
+    <string name="channel_urgent_desc">Rings like an alarm clock until you dismiss it</string>
+    <string name="setup_fullscreen_title">Allow the alarm screen</string>
+    <string name="setup_fullscreen_detail">So urgent reminders can open over the lock screen.</string>
+    <string name="fullscreen_blocked">The alarm screen is turned off for Fakarni in phone settings. Only the sound would play.</string>
+    <string name="car_alarm_text">⏰ Urgent: %1$s</string>
 </resources>

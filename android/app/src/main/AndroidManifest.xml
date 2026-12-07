@@ -14,6 +14,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- Lets the app ask to be excluded from battery saving, which can block reminders. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Urgent reminders: a full-screen alarm page over the lock screen, and Snooze timing. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:name=".FakarniApp"
@@ -54,6 +58,23 @@
             <meta-data android:name="autoStoreLocales" android:value="true" />
         </service>
         <receiver android:name=".geo.ReminderActionReceiver" android:exported="false" />
+        <activity
+            android:name=".alarm.AlarmActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.fakarni.app.alarm"
+            android:theme="@style/Theme.Fakarni.Alarm" />
+        <receiver android:name=".alarm.AlarmReceiver" android:exported="false" />
+        <!-- Dismiss / Snooze from the Fakarni watch app. -->
+        <service android:name=".alarm.WatchAlarmListener" android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/fakarni/alarm" />
+            </intent-filter>
+        </service>
         <service
             android:name=".geo.ApproachService"
             android:exported="false"

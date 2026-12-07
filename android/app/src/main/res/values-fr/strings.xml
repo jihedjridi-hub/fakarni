@@ -109,4 +109,18 @@
     <string name="remind_me_here">Me le rappeler ici</string>
     <string name="what_example">ex. Acheter du pain</string>
     <string name="more_options">Horaires et répétition</string>
+    <string name="urgent">Urgent</string>
+    <string name="urgent_option">Urgent : sonner comme un réveil</string>
+    <string name="urgent_detail">Sonnerie forte et écran d\'alarme plein écran, même téléphone verrouillé ou en silencieux, jusqu\'à ce que vous l\'arrêtiez.</string>
+    <string name="urgent_dnd">Sonne aussi en mode Ne pas déranger, tant que les alarmes y sont autorisées (c\'est le cas par défaut).</string>
+    <string name="try_alarm">Essayer</string>
+    <string name="urgent_reminder">Rappel urgent</string>
+    <string name="alarm_dismiss">Arrêter</string>
+    <string name="alarm_snooze">Répéter dans %1$s min</string>
+    <string name="channel_urgent">Rappels urgents (alarme)</string>
+    <string name="channel_urgent_desc">Sonne comme un réveil jusqu\'à ce que vous l\'arrêtiez</string>
+    <string name="setup_fullscreen_title">Autoriser l\'écran d\'alarme</string>
+    <string name="setup_fullscreen_detail">Pour que les rappels urgents s\'affichent sur l\'écran verrouillé.</string>
+    <string name="fullscreen_blocked">L\'écran d\'alarme est désactivé pour Fakarni dans les réglages. Seul le son serait joué.</string>
+    <string name="car_alarm_text">⏰ Urgent : %1$s</string>
 </resources>

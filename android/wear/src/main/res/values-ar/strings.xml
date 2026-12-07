@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="urgent_reminder">تذكير عاجل</string>
+    <string name="alarm_dismiss">إيقاف</string>
+    <string name="alarm_snooze">تأجيل %1$s دقائق</string>
+    <string name="channel_urgent">تذكيرات عاجلة (منبّه)</string>
+    <string name="channel_urgent_desc">يرنّ مثل المنبّه إلى أن توقفه</string>
+    <string name="ready_title">فكّرني جاهز</string>
+    <string name="ready_text">ستَرنّ التذكيرات العاجلة هنا مثل المنبّه.</string>
+</resources>

@@ -96,7 +96,7 @@ private fun ReminderCard(r: Reminder, onClick: () -> Unit, onToggle: (Boolean) -
                     if (r.enabled) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Place, null,
+                Icon(if (r.urgent) Icons.Filled.AlarmOn else Icons.Filled.Place, null,
                     tint = if (r.enabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.width(12.dp))
@@ -118,6 +118,7 @@ private fun subtitle(r: Reminder): String {
     r.onlyOnEpochDay?.let { parts += epochDayToDate(it).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }
     if (r.items.isNotEmpty()) parts += stringResource(R.string.items_done, num(r.items.count { it.done }), num(r.items.size))
     if (!r.fireOnce) parts += stringResource(R.string.every_time)
+    if (r.urgent) parts += stringResource(R.string.urgent)
     return latinDigits(parts.joinToString(" · "))
 }
 

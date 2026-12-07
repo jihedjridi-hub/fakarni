@@ -57,6 +57,8 @@ dependencies {
     implementation("com.google.maps.android:maps-compose:6.4.1")
     implementation("com.google.android.gms:play-services-maps:19.0.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("com.google.android.gms:play-services-wearable:18.2.0")   // urgent alarms on the watch
+    implementation("androidx.car.app:app:1.4.0")                              // is the phone on Android Auto?
     implementation("com.google.android.libraries.places:places:4.1.0")   // map search
 
     testImplementation("junit:junit:4.13.2")

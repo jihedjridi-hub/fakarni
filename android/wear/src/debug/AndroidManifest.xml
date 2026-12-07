@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: lets the screenshot run ring a sample alarm from adb. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <!-- Debug only: the screenshot run opens the alarm page with adb (the emulator watch
+             is "off the wrist", so Wear OS won't pop it up by itself). -->
+        <activity android:name="com.fakarni.app.wear.WatchAlarmActivity" android:exported="true"
+            tools:replace="android:exported" />
+        <receiver android:name=".DemoAlarmReceiver" android:exported="true">
+            <intent-filter><action android:name="com.fakarni.app.DEMO_ALARM" /></intent-filter>
+        </receiver>
+    </application>
+</manifest>
