@@ -122,6 +122,11 @@ for LOC in en ar; do
   adb shell am broadcast -f 0x20 -n $PKG/com.fakarni.app.wear.DemoAlarmReceiver -a com.fakarni.app.DEMO_ALARM --es lang "$LOC"
   sleep 6
   shot "$LOC-14-watch-alarm" 1
+  echo "--- diagnostics ($LOC)"
+  adb shell dumpsys notification --noredact | grep -B2 -A12 "pkg=com.fakarni" | grep -E "NotificationRecord|fullscreen|fullScreen|flags|importance|channel" | head -12
+  adb shell appops get $PKG | grep -iE "FULL_SCREEN|POST_NOTIFICATION" || true
+  adb logcat -d -t 400 | grep -iE "fakarni|full.?screen|Background activity|BAL_|Abort background" | tail -25
+  echo "---"
   adb shell input keyevent KEYCODE_WAKEUP; shot "$LOC-14b-watch-alarm-awake" 3
   if ! adb shell dumpsys activity activities | grep -q "ResumedActivity.*WatchAlarmActivity"; then
     echo "alarm page not opened by itself; tapping the alarm notification"
