@@ -128,9 +128,11 @@ for LOC in en ar; do
     # by itself (on a worn watch it does). Open it from the notification list instead.
     echo "alarm page not opened by itself (emulator is off-body); opening it from the notification"
     face; open_list
-    tap_text "$( [ "$LOC" = ar ] && echo الصيدلية || echo Pharmacy )"; sleep 4
+    tap_text "$( [ "$LOC" = ar ] && echo الصيدلية || echo Pharmacy )"
+    shot "$LOC-14c-watch-alarm-notification" 3
+    adb shell am start -n $PKG/com.fakarni.app.wear.WatchAlarmActivity --es id demo
   fi
-  shot "$LOC-14c-watch-alarm-page" 1
+  shot "$LOC-14d-watch-alarm-page" 4
   swipe_up; shot "$LOC-15-watch-alarm-buttons" 2
   adb shell dumpsys activity activities | grep -m3 "WatchAlarmActivity" || echo "alarm page not on screen"
   adb shell am broadcast -f 0x20 -n $PKG/com.fakarni.app.wear.DemoAlarmReceiver -a com.fakarni.app.DEMO_ALARM --es kind stop
