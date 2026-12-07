@@ -117,9 +117,17 @@ done
 adb install -r -g "$WEAR_APK"; adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 for LOC in en ar; do
   set_locale "$LOC"
-  face
+  # Like a real watch on the wrist: the screen is off (or dim) when the alarm comes in.
+  adb shell input keyevent KEYCODE_SLEEP; sleep 3
   adb shell am broadcast -f 0x20 -n $PKG/com.fakarni.app.wear.DemoAlarmReceiver -a com.fakarni.app.DEMO_ALARM --es lang "$LOC"
-  shot "$LOC-14-watch-alarm" 5
+  sleep 6
+  shot "$LOC-14-watch-alarm" 1
+  adb shell input keyevent KEYCODE_WAKEUP; shot "$LOC-14b-watch-alarm-awake" 3
+  if ! adb shell dumpsys activity activities | grep -q "ResumedActivity.*WatchAlarmActivity"; then
+    echo "alarm page not opened by itself; tapping the alarm notification"
+    tap_text "$( [ "$LOC" = ar ] && echo الصيدلية || echo Pharmacy )"; sleep 3
+  fi
+  shot "$LOC-14c-watch-alarm-page" 1
   swipe_up; shot "$LOC-15-watch-alarm-buttons" 2
   adb shell dumpsys activity activities | grep -m3 "WatchAlarmActivity" || echo "alarm page not on screen"
   adb shell am broadcast -f 0x20 -n $PKG/com.fakarni.app.wear.DemoAlarmReceiver -a com.fakarni.app.DEMO_ALARM --es kind stop
