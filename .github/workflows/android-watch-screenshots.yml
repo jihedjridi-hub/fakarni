@@ -11,6 +11,7 @@ on:
       - 'android/app/src/main/java/com/fakarni/app/geo/Notifications.kt'
       - 'android/app/src/debug/**'
       - 'android/app/src/main/java/com/fakarni/app/alarm/**'
+      - 'android/wear/**'
 permissions:
   contents: write
 jobs:

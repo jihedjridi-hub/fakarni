@@ -122,4 +122,5 @@
     <string name="setup_fullscreen_title">Autoriser l\'écran d\'alarme</string>
     <string name="setup_fullscreen_detail">Pour que les rappels urgents s\'affichent sur l\'écran verrouillé.</string>
     <string name="fullscreen_blocked">L\'écran d\'alarme est désactivé pour Fakarni dans les réglages. Seul le son serait joué.</string>
+    <string name="car_alarm_text">⏰ Urgent : %1$s</string>
 </resources>

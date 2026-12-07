@@ -111,8 +111,10 @@ object Alarm {
             .addAction(snooze)
             .addAction(dismiss)
             // Watch: the same two buttons, big and one tap. Not "ongoing", so it reaches the watch.
+            // With the Fakarni watch app installed, the watch rings its own alarm instead
+            // and hides this copy (matched by the bridge tag).
             .extend(NotificationCompat.WearableExtender().addAction(dismiss).addAction(snooze)
-                .setContentIntentAvailableOffline(false))
+                .setContentIntentAvailableOffline(false).setBridgeTag(WatchLink.BRIDGE_TAG))
             .build()
         n.flags = n.flags or Notification.FLAG_INSISTENT   // repeat sound and vibration until stopped
 
@@ -121,6 +123,8 @@ object Alarm {
             EventLog.add("Couldn't ring \"$title\": notifications are off"); return
         }
         NotificationManagerCompat.from(context).notify(notifId(id), n)
+        WatchLink.ring(context, id, title, body, SNOOZE_MINUTES)
+        CarAlarm.ring(context, id, title, body)
         // If Fakarni is on screen, open the alarm page straight away (Android otherwise shows
         // only a pop-up while the phone is in use). From the background Android ignores this
         // and the full-screen notification above opens the page instead.
@@ -131,6 +135,8 @@ object Alarm {
     /** Stops the sound and closes the alarm page. */
     fun stop(context: Context, id: String) {
         NotificationManagerCompat.from(context).cancel(notifId(id))
+        WatchLink.stop(context, id)
+        CarAlarm.stop(context, id)
     }
 
     fun dismiss(context: Context, id: String, title: String) {

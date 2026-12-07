@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Fakarni"
 include(":app")
+include(":wear")   // the small Fakarni watch app (urgent alarms)

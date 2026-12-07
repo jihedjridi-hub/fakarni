@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="urgent_reminder">Rappel urgent</string>
+    <string name="alarm_dismiss">Arrêter</string>
+    <string name="alarm_snooze">Répéter dans %1$s min</string>
+    <string name="channel_urgent">Rappels urgents (alarme)</string>
+    <string name="channel_urgent_desc">Sonne comme un réveil jusqu\'à ce que vous l\'arrêtiez</string>
+    <string name="ready_title">Fakarni est prêt</string>
+    <string name="ready_text">Les rappels urgents sonneront ici comme une alarme.</string>
+</resources>

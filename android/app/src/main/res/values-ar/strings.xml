@@ -125,4 +125,5 @@
     <string name="setup_fullscreen_title">اسمح بشاشة المنبّه</string>
     <string name="setup_fullscreen_detail">لكي تظهر التذكيرات العاجلة فوق شاشة القفل.</string>
     <string name="fullscreen_blocked">شاشة المنبّه موقوفة لتطبيق فكّرني في إعدادات الهاتف. سيُسمع الصوت فقط.</string>
+    <string name="car_alarm_text">⏰ عاجل: %1$s</string>
 </resources>

@@ -6,6 +6,7 @@
 set -u
 OUT=screenshots/watch; mkdir -p "$OUT"
 APK=app/build/outputs/apk/debug/app-debug.apk
+WEAR_APK=wear/build/outputs/apk/debug/wear-debug.apk
 PKG=com.fakarni.app
 
 shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1; echo "saved $1"; }
@@ -108,6 +109,20 @@ for LOC in en ar; do
   face
   open_list; shot "$LOC-10-list" 1
   adb shell dumpsys notification --noredact | grep -A3 "pkg=com.fakarni" | head -20
+  face
+done
+
+# The Fakarni watch app (android/wear) ringing an urgent reminder as a real alarm.
+# It has the same package name, so it replaces the phone app used above.
+adb install -r -g "$WEAR_APK"; adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+for LOC in en ar; do
+  set_locale "$LOC"
+  face
+  adb shell am broadcast -f 0x20 -n $PKG/com.fakarni.app.wear.DemoAlarmReceiver -a com.fakarni.app.DEMO_ALARM --es lang "$LOC"
+  shot "$LOC-14-watch-alarm" 5
+  swipe_up; shot "$LOC-15-watch-alarm-buttons" 2
+  adb shell dumpsys activity activities | grep -m3 "WatchAlarmActivity" || echo "alarm page not on screen"
+  adb shell am broadcast -f 0x20 -n $PKG/com.fakarni.app.wear.DemoAlarmReceiver -a com.fakarni.app.DEMO_ALARM --es kind stop
   face
 done
 
